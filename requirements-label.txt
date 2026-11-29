@@ -1,0 +1,3 @@
+# Optional: only for --label-mode (labelling amateur training data with Whisper transcripts).
+# The default ID-only pipeline never imports it (sigint/decoders.py).
+faster-whisper==1.2.1

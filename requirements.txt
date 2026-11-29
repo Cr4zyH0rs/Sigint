@@ -1,0 +1,12 @@
+# Runtime dependencies, pinned to the versions the test suite passed with (Python 3.13, Linux
+# x86-64, 2026-11-29). Full resolved set: requirements-lock.txt. Dependabot proposes updates
+# (.github/dependabot.yml). torch >= 2.6 loads with weights_only=True by default
+# (https://pytorch.org/docs/stable/generated/torch.load.html).
+numpy==2.5.3
+scipy==1.18.1
+librosa==1.0.1
+soundfile==0.14.0
+sounddevice==0.5.6
+requests==2.34.2
+torch==2.15.0
+torchvision==0.29.2

@@ -1,16 +1,12 @@
 {
  "fsq": {
-  "ifk_repeats": 0,
-  "tones_used": 33,
-  "grid_hz": 8.7891,
   "obw99_hz": 286,
-  "expected": "33 tones, 8.79 Hz, no repeated tones, 300 Hz",
-  "bauds": {
-   "6": 5.859375,
-   "4.5": 4.39453125,
-   "3": 2.9296875,
-   "2": 1.953125
-  }
+  "expected": "33 tones, 8.79 Hz, no repeated tones, 300 Hz, 6 Bd",
+  "measured_tones": 33,
+  "measured_grid_hz": 8.7891,
+  "measured_symbols": 600,
+  "symbols_sent": 600,
+  "measured_symbol_s": 0.17066666666666666
  },
  "packet": {
   "inst_freq_peaks_hz": [
@@ -19,9 +15,14 @@
   ],
   "shift_hz": 190.0,
   "shortest_run_s": 0.00333,
-  "bit_s": 0.00333,
+  "bit_s_expected": 0.00333,
   "obw99_hz": 508,
-  "expected": "200 Hz shift, 300 Bd, 730 Hz listed"
+  "expected": "200 Hz shift, 300 Bd, 730 Hz listed",
+  "steady_tones_hz": [
+   1399.9,
+   1600.1
+  ],
+  "measured_bit_s": 0.0033333333333333335
  },
  "sitora": {
   "cycle_s": 0.45,
@@ -45,25 +46,25 @@
  "occupancy_0_15db": {
   "fsq": {
    "3Bd": {
-    "n": 17,
+    "n": 26,
     "none": 0,
-    "centre_err_med": 5.2,
-    "bw_med": 307.6
+    "centre_err_med": 6.9,
+    "bw_med": 306.2
    },
    "6Bd": {
-    "n": 27,
+    "n": 42,
     "none": 0,
-    "centre_err_med": 6.3,
+    "centre_err_med": 7.2,
     "bw_med": 310.5
    },
    "2Bd": {
-    "n": 4,
+    "n": 10,
     "none": 0,
-    "centre_err_med": 12.7,
-    "bw_med": 306.2
+    "centre_err_med": 21.8,
+    "bw_med": 294.4
    },
    "4.5Bd": {
-    "n": 12,
+    "n": 22,
     "none": 0,
     "centre_err_med": 7.7,
     "bw_med": 307.6
@@ -71,57 +72,247 @@
   },
   "packet": {
    "FSK300": {
-    "n": 36,
+    "n": 67,
     "none": 0,
-    "centre_err_med": 19.2,
-    "bw_med": 356.0
+    "centre_err_med": 19.1,
+    "bw_med": 354.5
    },
    "BPSK300": {
-    "n": 24,
+    "n": 33,
     "none": 0,
     "centre_err_med": 88.4,
-    "bw_med": 404.3
+    "bw_med": 401.4
    }
   },
   "sitora": {
    "400Hz": {
-    "n": 7,
+    "n": 10,
     "none": 0,
-    "centre_err_med": 112.9,
-    "bw_med": 544.9
+    "centre_err_med": 113.0,
+    "bw_med": 140.6
    },
    "170Hz": {
-    "n": 37,
+    "n": 65,
     "none": 0,
-    "centre_err_med": 1.7,
+    "centre_err_med": 1.6,
     "bw_med": 246.1
    },
    "300Hz": {
-    "n": 8,
+    "n": 13,
     "none": 0,
-    "centre_err_med": 64.4,
-    "bw_med": 462.9
+    "centre_err_med": 64.6,
+    "bw_med": 448.2
    },
    "850Hz": {
-    "n": 8,
+    "n": 12,
     "none": 0,
-    "centre_err_med": 338.9,
-    "bw_med": 93.8
+    "centre_err_med": 339.1,
+    "bw_med": 112.8
    }
   },
   "ndb": {
    "1020Hz": {
-    "n": 27,
+    "n": 48,
     "none": 0,
     "centre_err_med": 0.0,
-    "bw_med": 14.6
+    "bw_med": 11.7
    },
    "400Hz": {
-    "n": 33,
+    "n": 52,
     "none": 0,
     "centre_err_med": 0.0,
     "bw_med": 11.7
    }
   }
- }
+ },
+ "checks": [
+  {
+   "name": "fsq 33 tones used",
+   "ok": true,
+   "measured": 33,
+   "expected": 33,
+   "ref": "https://www.qsl.net/zl1bpu/MFSK/FSQweb.htm , https://www.sigidwiki.com/wiki/FSQ"
+  },
+  {
+   "name": "fsq tone spacing Hz",
+   "ok": true,
+   "measured": 8.789071638053429,
+   "expected": 8.7890625,
+   "tol": 0.05,
+   "ref": "https://www.qsl.net/zl1bpu/MFSK/FSQweb.htm , https://www.sigidwiki.com/wiki/FSQ"
+  },
+  {
+   "name": "fsq no repeated tones (runs == symbols)",
+   "ok": true,
+   "measured": 600,
+   "expected": 600,
+   "ref": "https://www.qsl.net/zl1bpu/MFSK/FSQweb.htm , https://www.sigidwiki.com/wiki/FSQ"
+  },
+  {
+   "name": "fsq 6 Bd symbol s",
+   "ok": true,
+   "measured": 0.17066666666666666,
+   "expected": 0.17066666666666666,
+   "tol": 0.001,
+   "ref": "https://www.qsl.net/zl1bpu/MFSK/FSQweb.htm , https://www.sigidwiki.com/wiki/FSQ"
+  },
+  {
+   "name": "fsq 99% bandwidth Hz",
+   "ok": true,
+   "measured": 286.0,
+   "expected": 300.0,
+   "tol": 30.0,
+   "ref": "https://www.qsl.net/zl1bpu/MFSK/FSQweb.htm , https://www.sigidwiki.com/wiki/FSQ"
+  },
+  {
+   "name": "packet two tones",
+   "ok": true,
+   "measured": 2,
+   "expected": 2,
+   "ref": "https://www.sigidwiki.com/wiki/PACKET"
+  },
+  {
+   "name": "packet shift Hz",
+   "ok": true,
+   "measured": 200.17986568161064,
+   "expected": 200.0,
+   "tol": 5.0,
+   "ref": "https://www.sigidwiki.com/wiki/PACKET"
+  },
+  {
+   "name": "packet bit s (300 Bd)",
+   "ok": true,
+   "measured": 0.0033333333333333335,
+   "expected": 0.0033333333333333335,
+   "tol": 0.0001,
+   "ref": "https://www.sigidwiki.com/wiki/PACKET"
+  },
+  {
+   "name": "sitora ARQ cycle s",
+   "ok": true,
+   "measured": 0.45,
+   "expected": 0.45,
+   "tol": 0.005,
+   "ref": "https://www.sigidwiki.com/wiki/SITOR-A , https://cartoonman.github.io/Shoc/sitora.htm"
+  },
+  {
+   "name": "sitora burst s #0",
+   "ok": true,
+   "measured": 0.087,
+   "expected": [
+    0.065,
+    0.29
+   ],
+   "ref": "https://www.sigidwiki.com/wiki/SITOR-A , https://cartoonman.github.io/Shoc/sitora.htm"
+  },
+  {
+   "name": "sitora burst s #1",
+   "ok": true,
+   "measured": 0.252,
+   "expected": [
+    0.065,
+    0.29
+   ],
+   "ref": "https://www.sigidwiki.com/wiki/SITOR-A , https://cartoonman.github.io/Shoc/sitora.htm"
+  },
+  {
+   "name": "ndb carrier is the strongest line",
+   "ok": true,
+   "measured": 110.1,
+   "expected": ">= 98.1",
+   "ref": "https://www.sigidwiki.com/wiki/Non-Directional_Beacon_(NDB)"
+  },
+  {
+   "name": "ndb sideband >= 40 dB above the half-way point",
+   "ok": true,
+   "measured": 76.6,
+   "expected": ">= 40",
+   "ref": "https://www.sigidwiki.com/wiki/Non-Directional_Beacon_(NDB)"
+  },
+  {
+   "name": "occupancy fsq 3Bd found a signal at 0..15 dB",
+   "ok": true,
+   "measured": 0,
+   "expected": 0,
+   "ref": "sigint/features.py occupancy_for"
+  },
+  {
+   "name": "occupancy fsq 6Bd found a signal at 0..15 dB",
+   "ok": true,
+   "measured": 0,
+   "expected": 0,
+   "ref": "sigint/features.py occupancy_for"
+  },
+  {
+   "name": "occupancy fsq 2Bd found a signal at 0..15 dB",
+   "ok": true,
+   "measured": 0,
+   "expected": 0,
+   "ref": "sigint/features.py occupancy_for"
+  },
+  {
+   "name": "occupancy fsq 4.5Bd found a signal at 0..15 dB",
+   "ok": true,
+   "measured": 0,
+   "expected": 0,
+   "ref": "sigint/features.py occupancy_for"
+  },
+  {
+   "name": "occupancy packet FSK300 found a signal at 0..15 dB",
+   "ok": true,
+   "measured": 0,
+   "expected": 0,
+   "ref": "sigint/features.py occupancy_for"
+  },
+  {
+   "name": "occupancy packet BPSK300 found a signal at 0..15 dB",
+   "ok": true,
+   "measured": 0,
+   "expected": 0,
+   "ref": "sigint/features.py occupancy_for"
+  },
+  {
+   "name": "occupancy sitora 400Hz found a signal at 0..15 dB",
+   "ok": true,
+   "measured": 0,
+   "expected": 0,
+   "ref": "sigint/features.py occupancy_for"
+  },
+  {
+   "name": "occupancy sitora 170Hz found a signal at 0..15 dB",
+   "ok": true,
+   "measured": 0,
+   "expected": 0,
+   "ref": "sigint/features.py occupancy_for"
+  },
+  {
+   "name": "occupancy sitora 300Hz found a signal at 0..15 dB",
+   "ok": true,
+   "measured": 0,
+   "expected": 0,
+   "ref": "sigint/features.py occupancy_for"
+  },
+  {
+   "name": "occupancy sitora 850Hz found a signal at 0..15 dB",
+   "ok": true,
+   "measured": 0,
+   "expected": 0,
+   "ref": "sigint/features.py occupancy_for"
+  },
+  {
+   "name": "occupancy ndb 1020Hz found a signal at 0..15 dB",
+   "ok": true,
+   "measured": 0,
+   "expected": 0,
+   "ref": "sigint/features.py occupancy_for"
+  },
+  {
+   "name": "occupancy ndb 400Hz found a signal at 0..15 dB",
+   "ok": true,
+   "measured": 0,
+   "expected": 0,
+   "ref": "sigint/features.py occupancy_for"
+  }
+ ],
+ "all_ok": true
 }

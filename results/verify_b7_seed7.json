@@ -25,7 +25,8 @@
   ],
   "shift_hz": 170.0,
   "obw99_hz": 311,
-  "expected": "170 Hz shift, 100 Bd, 350-500 Hz"
+  "expected": "170 Hz shift, 100 Bd, 350-500 Hz",
+  "measured_bit_s": 0.01
  },
  "ccir493": {
   "longest_steady_tone_s": 3.96,
@@ -34,7 +35,8 @@
    "centre": 1326.9722766055606
   },
   "shift_hz": 170.0,
-  "expected": "long CW tone preamble, 170 Hz shift, 100 Bd"
+  "expected": "long CW tone preamble, 170 Hz shift, 100 Bd",
+  "measured_bit_s": 0.01
  },
  "hfdl": {
   "symbol_rate_line_hz": 1800.0,
@@ -53,5 +55,139 @@
   ],
   "obw99_hz": 3057,
   "expected": "tones 1000/2000 Hz, 2000 bps, ACF 72 ms, 2.5 kHz"
- }
+ },
+ "checks": [
+  {
+   "name": "selcal tone segment s #0",
+   "ok": true,
+   "measured": 1.01,
+   "expected": 1.0,
+   "tol": 0.025,
+   "ref": "https://www.sigidwiki.com/wiki/ICAO_Selcal , https://en.wikipedia.org/wiki/SELCAL"
+  },
+  {
+   "name": "selcal tone segment s #1",
+   "ok": true,
+   "measured": 1.01,
+   "expected": 1.0,
+   "tol": 0.025,
+   "ref": "https://www.sigidwiki.com/wiki/ICAO_Selcal , https://en.wikipedia.org/wiki/SELCAL"
+  },
+  {
+   "name": "selcal gap s",
+   "ok": true,
+   "measured": 0.19,
+   "expected": 0.2,
+   "tol": 0.025,
+   "ref": "https://www.sigidwiki.com/wiki/ICAO_Selcal , https://en.wikipedia.org/wiki/SELCAL"
+  },
+  {
+   "name": "selcal first pair: tone difference matches the table Hz",
+   "ok": true,
+   "measured": 250.0,
+   "expected": 249.5999999999999,
+   "tol": 2.0,
+   "ref": "https://www.sigidwiki.com/wiki/ICAO_Selcal , https://en.wikipedia.org/wiki/SELCAL"
+  },
+  {
+   "name": "selcal first pair: common mistuning Hz",
+   "ok": true,
+   "measured": 37.09999999999991,
+   "expected": [
+    -51,
+    51
+   ],
+   "ref": "https://www.sigidwiki.com/wiki/ICAO_Selcal , https://en.wikipedia.org/wiki/SELCAL"
+  },
+  {
+   "name": "dsc shift Hz",
+   "ok": true,
+   "measured": 170.0,
+   "expected": 170.0,
+   "tol": 5.0,
+   "ref": "https://cartoonman.github.io/Shoc/dsc.htm , https://www.sigidwiki.com/wiki/GMDSS_Digital_Selective_Calling"
+  },
+  {
+   "name": "dsc bit s (100 Bd)",
+   "ok": true,
+   "measured": 0.01,
+   "expected": 0.01,
+   "tol": 0.0002,
+   "ref": "https://cartoonman.github.io/Shoc/dsc.htm , https://www.sigidwiki.com/wiki/GMDSS_Digital_Selective_Calling"
+  },
+  {
+   "name": "ccir493 long steady preamble (>= 1 s)",
+   "ok": true,
+   "measured": 3.96,
+   "expected": ">= 1 s",
+   "ref": "https://www.sigidwiki.com/wiki/CCIR_493-4_Selcall"
+  },
+  {
+   "name": "ccir493 shift Hz",
+   "ok": true,
+   "measured": 170.0,
+   "expected": 170.0,
+   "tol": 5.0,
+   "ref": "https://www.sigidwiki.com/wiki/CCIR_493-4_Selcall"
+  },
+  {
+   "name": "ccir493 bit s (100 Bd)",
+   "ok": true,
+   "measured": 0.01,
+   "expected": 0.01,
+   "tol": 0.0002,
+   "ref": "https://www.sigidwiki.com/wiki/CCIR_493-4_Selcall"
+  },
+  {
+   "name": "hfdl symbol-rate line Hz",
+   "ok": true,
+   "measured": 1800.0,
+   "expected": 1800.0,
+   "tol": 1.0,
+   "ref": "https://www.sigidwiki.com/wiki/High_Frequency_Data_Link_(HFDL)"
+  },
+  {
+   "name": "hfdl spectral centre Hz",
+   "ok": true,
+   "measured": 1432.4,
+   "expected": 1440.0,
+   "tol": 15.0,
+   "ref": "https://www.sigidwiki.com/wiki/High_Frequency_Data_Link_(HFDL)"
+  },
+  {
+   "name": "hfdl 99% bandwidth within the listed 2400 Hz",
+   "ok": true,
+   "measured": 2020.0,
+   "expected": [
+    1800,
+    2400
+   ],
+   "ref": "https://www.sigidwiki.com/wiki/High_Frequency_Data_Link_(HFDL)"
+  },
+  {
+   "name": "msk144 low tone Hz",
+   "ok": true,
+   "measured": 1042.5,
+   "expected": 1000.0,
+   "tol": 50.0,
+   "ref": "https://www.sigidwiki.com/wiki/MSK144"
+  },
+  {
+   "name": "msk144 high tone Hz",
+   "ok": true,
+   "measured": 2032.5,
+   "expected": 2000.0,
+   "tol": 50.0,
+   "ref": "https://www.sigidwiki.com/wiki/MSK144"
+  },
+  {
+   "name": "msk144 packet ACF ms",
+   "ok": true,
+   "measured": 72.0,
+   "expected": 72.0,
+   "tol": 0.5,
+   "ref": "https://www.sigidwiki.com/wiki/MSK144"
+  }
+ ],
+ "all_ok": true
 }

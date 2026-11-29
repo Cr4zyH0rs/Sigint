@@ -4,6 +4,37 @@ Version numbers: MINOR = signal batch (new classes and model), PATCH = fixes, to
 sigidwiki-monitor updates within a batch. Each entry links to its results document.
 Format based on https://keepachangelog.com/en/1.1.0/ .
 
+## [0.13.2] - 2026-11-29
+### Fixed
+- The harness can fail, GitHub issue #14 (https://github.com/Cr4zyH0rs/Sigint/issues/14):
+  - `stress/run_all.py` exits 1 when a selected test raises (`harness_error`), reports a non-zero
+    failure count, cannot reach a service (`error`), or (`end_to_end`) breaks the ID-only rule;
+    exits 2 for an unknown test name. Each result JSON gets `passed` / `failure_reasons`;
+    `--results-dir` (or `$SIGINT_RESULTS_DIR`) redirects output.
+  - `stress/verify_b4.py` ... `verify_b9.py` record every comparison (measured, expected,
+    tolerance, source URL) under `"checks"`, set `"all_ok"`, and exit 1 on any failed check
+    (new `stress/verify_common.py`). Values that were literals or read from the generators' own
+    lists are now measured from the audio: ALE symbol length and tone set, FSQ tones / IFK
+    repeats / symbol length, packet shift and bit length, MIL-STD-188-110 16- and 39-tone grids
+    and pilots, XPA and XPA2 tone sets and symbol lengths, DTMF row/column tones (unrestricted
+    peak search, ITU-T Q.23 1.5 % tolerance). The `rpr_preamble_ms` field (a generator constant)
+    was removed.
+  - `verify_b5.py`: the PACTOR III carrier count used a 10 dB threshold that counted empty
+    neighbouring slots; now 3 dB (used slots read 0..-1 dB, empty ones -5 dB or lower).
+### Added
+- Offline pytest suite (`tests/`, `pytest.ini`) and GitHub Actions workflow
+  (`.github/workflows/ci.yml`): harness exit codes, offline stress tests, verify scripts, and
+  negative tests that shift a generator's tones and expect the checks to fail.
+- Pinned dependencies: `requirements.txt` (runtime), `requirements-label.txt` (faster-whisper,
+  `--label-mode` only, previously missing from the README), `requirements-dev.txt` (pytest),
+  `requirements-lock.txt` (full tested set, Linux x86-64, Python 3.13).
+- `LICENSE` (MIT, owner's choice 2026-11-29), `SECURITY.md`, `.github/dependabot.yml`.
+### Known deviations kept (now explicit tolerances, see the check notes)
+- PACTOR III level 6 is about 180 Hz wider than ARRL's 300-2700 Hz at -40 dB; checked at -30 dB.
+- MSK144 tones read 32-42 Hz high in the histogram (WSJT-X msk144sim audio); 50 Hz tolerance.
+- RWM 10 pps minute pulse reads 521 ms: the generator's 0.5 s pulse abuts the 500 ms minute
+  pulse; 498-525 ms allowed.
+
 ## [0.13.1] - 2026-11-29
 ### Fixed
 - Repository hygiene, GitHub issue #15 (https://github.com/Cr4zyH0rs/Sigint/issues/15):

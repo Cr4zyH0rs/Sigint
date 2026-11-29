@@ -876,13 +876,45 @@ TESTS = dict(fam_check=t_fam_check, oc_check=t_oc_check, acf_check=t_acf_check, 
              fldigi_psk31=t_fldigi_psk31, fldigi_rtty=t_fldigi_rtty,
              fldigi_psk31_est=t_fldigi_psk31_est, fldigi_rtty_est=t_fldigi_rtty_est)
 
-if __name__ == "__main__":
-    ap = argparse.ArgumentParser()
-    ap.add_argument("tests", nargs="*")
+# Keys whose non-zero value means a test failed (issue #14). Measurement-only tests (accuracy,
+# decode rate, timing) have no pass mark here and are reported, not gated.
+FAIL_COUNT_KEYS = ("fails", "roundtrip_fails", "fuzz_unexpected_exceptions", "raised", "wrong_outcome",
+                   "crashed")
+
+
+def failures(name, out):
+    """List of failure reasons for one test's result dict (empty list = pass)."""
+    why = []
+    if "harness_error" in out:
+        why.append("harness_error: " + out["harness_error"].strip().splitlines()[-1])
+    if "error" in out:                                   # e.g. "fldigi not reachable"
+        why.append("error: " + str(out["error"]))
+    for k in FAIL_COUNT_KEYS:
+        v = out.get(k)
+        if isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0:
+            why.append(f"{k}={v}")
+    # ID-only guarantee (README): without --label-mode no decoder runs, nothing decoded is stored,
+    # and no message text reaches the LLM prompt
+    if name == "end_to_end":
+        for k in ("decoders_invoked", "decode_rows_stored", "prompts_containing_message_text"):
+            if out.get(k):
+                why.append(f"ID-only violated: {k}={out[k]}")
+    return why
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="Stress tests. Exit status 0 = every selected test "
+                                 "passed, 1 = a test failed or raised, 2 = bad arguments.")
+    ap.add_argument("tests", nargs="*", help=f"default: all of {', '.join(TESTS)}")
     ap.add_argument("--n", type=int, default=100)
     ap.add_argument("--seed", type=int, default=0)
-    a = ap.parse_args()
-    os.makedirs(os.path.join(ROOT, "results"), exist_ok=True)
+    ap.add_argument("--results-dir", default=os.environ.get("SIGINT_RESULTS_DIR", os.path.join(ROOT, "results")))
+    a = ap.parse_args(argv)
+    unknown = [t for t in a.tests if t not in TESTS]
+    if unknown:
+        ap.error(f"unknown test(s): {', '.join(unknown)}")      # exits 2
+    os.makedirs(a.results_dir, exist_ok=True)
+    failed = {}
     for name in a.tests or list(TESTS):
         t = time.time()
         try:
@@ -890,6 +922,22 @@ if __name__ == "__main__":
         except Exception:
             out = dict(harness_error=traceback.format_exc())
         out["wall_s"] = round(time.time() - t, 1)
-        with open(os.path.join(ROOT, "results", f"{name}_seed{a.seed}.json"), "w") as f:
+        why = failures(name, out)
+        out["passed"] = not why
+        if why:
+            out["failure_reasons"] = why
+            failed[name] = why
+        with open(os.path.join(a.results_dir, f"{name}_seed{a.seed}.json"), "w") as f:
             json.dump(out, f, indent=1, default=str)
-        print(name, json.dumps({k: v for k, v in out.items() if not isinstance(v, (list, dict)) or k in ("by_snr",)}, default=str)[:600], flush=True)
+        print(name, "PASS" if not why else "FAIL",
+              json.dumps({k: v for k, v in out.items() if not isinstance(v, (list, dict)) or k in ("by_snr",)},
+                         default=str)[:600], flush=True)
+    n_run = len(a.tests or TESTS)
+    print(f"{n_run - len(failed)}/{n_run} tests passed", flush=True)
+    for name, why in failed.items():
+        print(f"FAIL {name}: {'; '.join(why)}", file=sys.stderr, flush=True)
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

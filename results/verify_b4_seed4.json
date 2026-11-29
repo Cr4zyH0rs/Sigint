@@ -80,20 +80,20 @@
  },
  "ale": {
   "n": 100,
-  "tones": [
-   750.0,
-   1000.0,
+  "tones_measured_hz": [
+   753.7,
+   997.5,
    1250.0,
    1500.0,
    1750.0,
-   2000.0,
-   2250.0,
-   2500.0
+   2002.5,
+   2252.3,
+   2502.8
   ],
   "max_tone_err_hz": 7.276536621127889,
   "word_s": 0.3920000000000001,
   "symbol_ms": 8.0,
-  "all_ok": 1.0
+  "all_ok": true
  },
  "ncdxf": {
   "all_ok": true,
@@ -416,5 +416,1440 @@
     "baud": 100.0
    }
   ]
- }
+ },
+ "checks": [
+  {
+   "name": "sstv Martin M1 VIS code 44 with even parity",
+   "ok": true,
+   "measured": 44,
+   "expected": 44,
+   "ref": "Dayton paper, sigint/synth_b4.py"
+  },
+  {
+   "name": "sstv Martin M1 line period ms",
+   "ok": true,
+   "measured": 446.4166666666667,
+   "expected": 446.446,
+   "tol": 1.0,
+   "ref": "Dayton paper, sigint/synth_b4.py"
+  },
+  {
+   "name": "sstv Martin M2 VIS code 40 with even parity",
+   "ok": true,
+   "measured": 40,
+   "expected": 40,
+   "ref": "Dayton paper, sigint/synth_b4.py"
+  },
+  {
+   "name": "sstv Martin M2 line period ms",
+   "ok": true,
+   "measured": 226.83333333333334,
+   "expected": 226.798,
+   "tol": 1.0,
+   "ref": "Dayton paper, sigint/synth_b4.py"
+  },
+  {
+   "name": "sstv Scottie S1 VIS code 60 with even parity",
+   "ok": true,
+   "measured": 60,
+   "expected": 60,
+   "ref": "Dayton paper, sigint/synth_b4.py"
+  },
+  {
+   "name": "sstv Scottie S1 line period ms",
+   "ok": true,
+   "measured": 428.25,
+   "expected": 428.22,
+   "tol": 1.0,
+   "ref": "Dayton paper, sigint/synth_b4.py"
+  },
+  {
+   "name": "sstv Scottie S2 VIS code 56 with even parity",
+   "ok": true,
+   "measured": 56,
+   "expected": 56,
+   "ref": "Dayton paper, sigint/synth_b4.py"
+  },
+  {
+   "name": "sstv Scottie S2 line period ms",
+   "ok": true,
+   "measured": 277.6666666666667,
+   "expected": 277.692,
+   "tol": 1.0,
+   "ref": "Dayton paper, sigint/synth_b4.py"
+  },
+  {
+   "name": "sstv Robot 36 VIS code 8 with even parity",
+   "ok": true,
+   "measured": 8,
+   "expected": 8,
+   "ref": "Dayton paper, sigint/synth_b4.py"
+  },
+  {
+   "name": "sstv Robot 36 line period ms",
+   "ok": true,
+   "measured": 150.0,
+   "expected": 150.0,
+   "tol": 1.0,
+   "ref": "Dayton paper, sigint/synth_b4.py"
+  },
+  {
+   "name": "sstv PD120 VIS code 95 with even parity",
+   "ok": true,
+   "measured": 95,
+   "expected": 95,
+   "ref": "Dayton paper, sigint/synth_b4.py"
+  },
+  {
+   "name": "sstv PD120 line period ms",
+   "ok": true,
+   "measured": 508.49999999999994,
+   "expected": 508.48,
+   "tol": 1.0,
+   "ref": "Dayton paper, sigint/synth_b4.py"
+  },
+  {
+   "name": "wefax start tone Hz",
+   "ok": true,
+   "measured": 300.0,
+   "expected": 300.0,
+   "tol": 1.0,
+   "ref": "https://www.sigidwiki.com/wiki/WEFAX , https://www.qsl.net/5b4az/pkg/xwefax/xwefax.html"
+  },
+  {
+   "name": "wefax stop tone Hz",
+   "ok": true,
+   "measured": 450.0,
+   "expected": 450.0,
+   "tol": 1.0,
+   "ref": "https://www.sigidwiki.com/wiki/WEFAX , https://www.qsl.net/5b4az/pkg/xwefax/xwefax.html"
+  },
+  {
+   "name": "wefax line s (120 lpm)",
+   "ok": true,
+   "measured": 0.5,
+   "expected": 0.5,
+   "tol": 0.002,
+   "ref": "https://www.sigidwiki.com/wiki/WEFAX , https://www.qsl.net/5b4az/pkg/xwefax/xwefax.html"
+  },
+  {
+   "name": "wefax black Hz",
+   "ok": true,
+   "measured": 1491.5562511275837,
+   "expected": 1500.0,
+   "tol": 25.0,
+   "ref": "https://www.sigidwiki.com/wiki/WEFAX , https://www.qsl.net/5b4az/pkg/xwefax/xwefax.html"
+  },
+  {
+   "name": "wefax white Hz",
+   "ok": true,
+   "measured": 2309.057377482418,
+   "expected": 2300.0,
+   "tol": 25.0,
+   "ref": "https://www.sigidwiki.com/wiki/WEFAX , https://www.qsl.net/5b4az/pkg/xwefax/xwefax.html"
+  },
+  {
+   "name": "wefax start tone Hz",
+   "ok": true,
+   "measured": 300.0,
+   "expected": 300.0,
+   "tol": 1.0,
+   "ref": "https://www.sigidwiki.com/wiki/WEFAX , https://www.qsl.net/5b4az/pkg/xwefax/xwefax.html"
+  },
+  {
+   "name": "wefax stop tone Hz",
+   "ok": true,
+   "measured": 450.0,
+   "expected": 450.0,
+   "tol": 1.0,
+   "ref": "https://www.sigidwiki.com/wiki/WEFAX , https://www.qsl.net/5b4az/pkg/xwefax/xwefax.html"
+  },
+  {
+   "name": "wefax line s (120 lpm)",
+   "ok": true,
+   "measured": 0.5,
+   "expected": 0.5,
+   "tol": 0.002,
+   "ref": "https://www.sigidwiki.com/wiki/WEFAX , https://www.qsl.net/5b4az/pkg/xwefax/xwefax.html"
+  },
+  {
+   "name": "wefax black Hz",
+   "ok": true,
+   "measured": 1492.8704166278444,
+   "expected": 1500.0,
+   "tol": 25.0,
+   "ref": "https://www.sigidwiki.com/wiki/WEFAX , https://www.qsl.net/5b4az/pkg/xwefax/xwefax.html"
+  },
+  {
+   "name": "wefax white Hz",
+   "ok": true,
+   "measured": 2311.9005682542142,
+   "expected": 2300.0,
+   "tol": 25.0,
+   "ref": "https://www.sigidwiki.com/wiki/WEFAX , https://www.qsl.net/5b4az/pkg/xwefax/xwefax.html"
+  },
+  {
+   "name": "wefax start tone Hz",
+   "ok": true,
+   "measured": 300.0,
+   "expected": 300.0,
+   "tol": 1.0,
+   "ref": "https://www.sigidwiki.com/wiki/WEFAX , https://www.qsl.net/5b4az/pkg/xwefax/xwefax.html"
+  },
+  {
+   "name": "wefax stop tone Hz",
+   "ok": true,
+   "measured": 450.0,
+   "expected": 450.0,
+   "tol": 1.0,
+   "ref": "https://www.sigidwiki.com/wiki/WEFAX , https://www.qsl.net/5b4az/pkg/xwefax/xwefax.html"
+  },
+  {
+   "name": "wefax line s (120 lpm)",
+   "ok": true,
+   "measured": 0.5,
+   "expected": 0.5,
+   "tol": 0.002,
+   "ref": "https://www.sigidwiki.com/wiki/WEFAX , https://www.qsl.net/5b4az/pkg/xwefax/xwefax.html"
+  },
+  {
+   "name": "wefax black Hz",
+   "ok": true,
+   "measured": 1492.241531738035,
+   "expected": 1500.0,
+   "tol": 25.0,
+   "ref": "https://www.sigidwiki.com/wiki/WEFAX , https://www.qsl.net/5b4az/pkg/xwefax/xwefax.html"
+  },
+  {
+   "name": "wefax white Hz",
+   "ok": true,
+   "measured": 2310.4438926296875,
+   "expected": 2300.0,
+   "tol": 25.0,
+   "ref": "https://www.sigidwiki.com/wiki/WEFAX , https://www.qsl.net/5b4az/pkg/xwefax/xwefax.html"
+  },
+  {
+   "name": "wefax start tone Hz",
+   "ok": true,
+   "measured": 300.0,
+   "expected": 300.0,
+   "tol": 1.0,
+   "ref": "https://www.sigidwiki.com/wiki/WEFAX , https://www.qsl.net/5b4az/pkg/xwefax/xwefax.html"
+  },
+  {
+   "name": "wefax stop tone Hz",
+   "ok": true,
+   "measured": 450.0,
+   "expected": 450.0,
+   "tol": 1.0,
+   "ref": "https://www.sigidwiki.com/wiki/WEFAX , https://www.qsl.net/5b4az/pkg/xwefax/xwefax.html"
+  },
+  {
+   "name": "wefax line s (120 lpm)",
+   "ok": true,
+   "measured": 0.5,
+   "expected": 0.5,
+   "tol": 0.002,
+   "ref": "https://www.sigidwiki.com/wiki/WEFAX , https://www.qsl.net/5b4az/pkg/xwefax/xwefax.html"
+  },
+  {
+   "name": "wefax black Hz",
+   "ok": true,
+   "measured": 1491.9412684219665,
+   "expected": 1500.0,
+   "tol": 25.0,
+   "ref": "https://www.sigidwiki.com/wiki/WEFAX , https://www.qsl.net/5b4az/pkg/xwefax/xwefax.html"
+  },
+  {
+   "name": "wefax white Hz",
+   "ok": true,
+   "measured": 2310.898552727313,
+   "expected": 2300.0,
+   "tol": 25.0,
+   "ref": "https://www.sigidwiki.com/wiki/WEFAX , https://www.qsl.net/5b4az/pkg/xwefax/xwefax.html"
+  },
+  {
+   "name": "wefax start tone Hz",
+   "ok": true,
+   "measured": 300.0,
+   "expected": 300.0,
+   "tol": 1.0,
+   "ref": "https://www.sigidwiki.com/wiki/WEFAX , https://www.qsl.net/5b4az/pkg/xwefax/xwefax.html"
+  },
+  {
+   "name": "wefax stop tone Hz",
+   "ok": true,
+   "measured": 450.0,
+   "expected": 450.0,
+   "tol": 1.0,
+   "ref": "https://www.sigidwiki.com/wiki/WEFAX , https://www.qsl.net/5b4az/pkg/xwefax/xwefax.html"
+  },
+  {
+   "name": "wefax line s (120 lpm)",
+   "ok": true,
+   "measured": 0.5,
+   "expected": 0.5,
+   "tol": 0.002,
+   "ref": "https://www.sigidwiki.com/wiki/WEFAX , https://www.qsl.net/5b4az/pkg/xwefax/xwefax.html"
+  },
+  {
+   "name": "wefax black Hz",
+   "ok": true,
+   "measured": 1495.0822068505897,
+   "expected": 1500.0,
+   "tol": 25.0,
+   "ref": "https://www.sigidwiki.com/wiki/WEFAX , https://www.qsl.net/5b4az/pkg/xwefax/xwefax.html"
+  },
+  {
+   "name": "wefax white Hz",
+   "ok": true,
+   "measured": 2309.499198395955,
+   "expected": 2300.0,
+   "tol": 25.0,
+   "ref": "https://www.sigidwiki.com/wiki/WEFAX , https://www.qsl.net/5b4az/pkg/xwefax/xwefax.html"
+  },
+  {
+   "name": "wefax start tone Hz",
+   "ok": true,
+   "measured": 300.0,
+   "expected": 300.0,
+   "tol": 1.0,
+   "ref": "https://www.sigidwiki.com/wiki/WEFAX , https://www.qsl.net/5b4az/pkg/xwefax/xwefax.html"
+  },
+  {
+   "name": "wefax stop tone Hz",
+   "ok": true,
+   "measured": 450.0,
+   "expected": 450.0,
+   "tol": 1.0,
+   "ref": "https://www.sigidwiki.com/wiki/WEFAX , https://www.qsl.net/5b4az/pkg/xwefax/xwefax.html"
+  },
+  {
+   "name": "wefax line s (120 lpm)",
+   "ok": true,
+   "measured": 0.5,
+   "expected": 0.5,
+   "tol": 0.002,
+   "ref": "https://www.sigidwiki.com/wiki/WEFAX , https://www.qsl.net/5b4az/pkg/xwefax/xwefax.html"
+  },
+  {
+   "name": "wefax black Hz",
+   "ok": true,
+   "measured": 1491.4147359064145,
+   "expected": 1500.0,
+   "tol": 25.0,
+   "ref": "https://www.sigidwiki.com/wiki/WEFAX , https://www.qsl.net/5b4az/pkg/xwefax/xwefax.html"
+  },
+  {
+   "name": "wefax white Hz",
+   "ok": true,
+   "measured": 2311.042257532522,
+   "expected": 2300.0,
+   "tol": 25.0,
+   "ref": "https://www.sigidwiki.com/wiki/WEFAX , https://www.qsl.net/5b4az/pkg/xwefax/xwefax.html"
+  },
+  {
+   "name": "wefax start tone Hz",
+   "ok": true,
+   "measured": 300.0,
+   "expected": 300.0,
+   "tol": 1.0,
+   "ref": "https://www.sigidwiki.com/wiki/WEFAX , https://www.qsl.net/5b4az/pkg/xwefax/xwefax.html"
+  },
+  {
+   "name": "wefax stop tone Hz",
+   "ok": true,
+   "measured": 450.0,
+   "expected": 450.0,
+   "tol": 1.0,
+   "ref": "https://www.sigidwiki.com/wiki/WEFAX , https://www.qsl.net/5b4az/pkg/xwefax/xwefax.html"
+  },
+  {
+   "name": "wefax line s (120 lpm)",
+   "ok": true,
+   "measured": 0.5,
+   "expected": 0.5,
+   "tol": 0.002,
+   "ref": "https://www.sigidwiki.com/wiki/WEFAX , https://www.qsl.net/5b4az/pkg/xwefax/xwefax.html"
+  },
+  {
+   "name": "wefax black Hz",
+   "ok": true,
+   "measured": 1493.9639698723488,
+   "expected": 1500.0,
+   "tol": 25.0,
+   "ref": "https://www.sigidwiki.com/wiki/WEFAX , https://www.qsl.net/5b4az/pkg/xwefax/xwefax.html"
+  },
+  {
+   "name": "wefax white Hz",
+   "ok": true,
+   "measured": 2312.5168993082075,
+   "expected": 2300.0,
+   "tol": 25.0,
+   "ref": "https://www.sigidwiki.com/wiki/WEFAX , https://www.qsl.net/5b4az/pkg/xwefax/xwefax.html"
+  },
+  {
+   "name": "wefax start tone Hz",
+   "ok": true,
+   "measured": 300.0,
+   "expected": 300.0,
+   "tol": 1.0,
+   "ref": "https://www.sigidwiki.com/wiki/WEFAX , https://www.qsl.net/5b4az/pkg/xwefax/xwefax.html"
+  },
+  {
+   "name": "wefax stop tone Hz",
+   "ok": true,
+   "measured": 450.0,
+   "expected": 450.0,
+   "tol": 1.0,
+   "ref": "https://www.sigidwiki.com/wiki/WEFAX , https://www.qsl.net/5b4az/pkg/xwefax/xwefax.html"
+  },
+  {
+   "name": "wefax line s (120 lpm)",
+   "ok": true,
+   "measured": 0.5,
+   "expected": 0.5,
+   "tol": 0.002,
+   "ref": "https://www.sigidwiki.com/wiki/WEFAX , https://www.qsl.net/5b4az/pkg/xwefax/xwefax.html"
+  },
+  {
+   "name": "wefax black Hz",
+   "ok": true,
+   "measured": 1491.8545543787225,
+   "expected": 1500.0,
+   "tol": 25.0,
+   "ref": "https://www.sigidwiki.com/wiki/WEFAX , https://www.qsl.net/5b4az/pkg/xwefax/xwefax.html"
+  },
+  {
+   "name": "wefax white Hz",
+   "ok": true,
+   "measured": 2310.90913599834,
+   "expected": 2300.0,
+   "tol": 25.0,
+   "ref": "https://www.sigidwiki.com/wiki/WEFAX , https://www.qsl.net/5b4az/pkg/xwefax/xwefax.html"
+  },
+  {
+   "name": "wefax start tone Hz",
+   "ok": true,
+   "measured": 300.0,
+   "expected": 300.0,
+   "tol": 1.0,
+   "ref": "https://www.sigidwiki.com/wiki/WEFAX , https://www.qsl.net/5b4az/pkg/xwefax/xwefax.html"
+  },
+  {
+   "name": "wefax stop tone Hz",
+   "ok": true,
+   "measured": 450.0,
+   "expected": 450.0,
+   "tol": 1.0,
+   "ref": "https://www.sigidwiki.com/wiki/WEFAX , https://www.qsl.net/5b4az/pkg/xwefax/xwefax.html"
+  },
+  {
+   "name": "wefax line s (120 lpm)",
+   "ok": true,
+   "measured": 0.5,
+   "expected": 0.5,
+   "tol": 0.002,
+   "ref": "https://www.sigidwiki.com/wiki/WEFAX , https://www.qsl.net/5b4az/pkg/xwefax/xwefax.html"
+  },
+  {
+   "name": "wefax black Hz",
+   "ok": true,
+   "measured": 1495.1813292520308,
+   "expected": 1500.0,
+   "tol": 25.0,
+   "ref": "https://www.sigidwiki.com/wiki/WEFAX , https://www.qsl.net/5b4az/pkg/xwefax/xwefax.html"
+  },
+  {
+   "name": "wefax white Hz",
+   "ok": true,
+   "measured": 2312.8731295808316,
+   "expected": 2300.0,
+   "tol": 25.0,
+   "ref": "https://www.sigidwiki.com/wiki/WEFAX , https://www.qsl.net/5b4az/pkg/xwefax/xwefax.html"
+  },
+  {
+   "name": "wefax start tone Hz",
+   "ok": true,
+   "measured": 300.0,
+   "expected": 300.0,
+   "tol": 1.0,
+   "ref": "https://www.sigidwiki.com/wiki/WEFAX , https://www.qsl.net/5b4az/pkg/xwefax/xwefax.html"
+  },
+  {
+   "name": "wefax stop tone Hz",
+   "ok": true,
+   "measured": 450.0,
+   "expected": 450.0,
+   "tol": 1.0,
+   "ref": "https://www.sigidwiki.com/wiki/WEFAX , https://www.qsl.net/5b4az/pkg/xwefax/xwefax.html"
+  },
+  {
+   "name": "wefax line s (120 lpm)",
+   "ok": true,
+   "measured": 0.5,
+   "expected": 0.5,
+   "tol": 0.002,
+   "ref": "https://www.sigidwiki.com/wiki/WEFAX , https://www.qsl.net/5b4az/pkg/xwefax/xwefax.html"
+  },
+  {
+   "name": "wefax black Hz",
+   "ok": true,
+   "measured": 1496.812657461958,
+   "expected": 1500.0,
+   "tol": 25.0,
+   "ref": "https://www.sigidwiki.com/wiki/WEFAX , https://www.qsl.net/5b4az/pkg/xwefax/xwefax.html"
+  },
+  {
+   "name": "wefax white Hz",
+   "ok": true,
+   "measured": 2308.1467612647016,
+   "expected": 2300.0,
+   "tol": 25.0,
+   "ref": "https://www.sigidwiki.com/wiki/WEFAX , https://www.qsl.net/5b4az/pkg/xwefax/xwefax.html"
+  },
+  {
+   "name": "ale 8 tones 750..2500 Hz step 250",
+   "ok": true,
+   "measured": [
+    753.6967932709906,
+    997.4841022008036,
+    1250.0122118812997,
+    1500.0041410559452,
+    1749.987804217596,
+    2002.4878277443986,
+    2252.2531470175327,
+    2502.752495253135
+   ],
+   "expected": [
+    750.0,
+    1000.0,
+    1250.0,
+    1500.0,
+    1750.0,
+    2000.0,
+    2250.0,
+    2500.0
+   ],
+   "tol": 10.0,
+   "ref": "MIL-STD-188-141A, https://www.wavecom.ch/content/ext/DecoderOnlineHelp/worddocuments/mil188141a.htm"
+  },
+  {
+   "name": "ale worst symbol-centre tone error Hz",
+   "ok": true,
+   "measured": 7.276536621127889,
+   "expected": 0.0,
+   "tol": 10.0,
+   "ref": "MIL-STD-188-141A, https://www.wavecom.ch/content/ext/DecoderOnlineHelp/worddocuments/mil188141a.htm"
+  },
+  {
+   "name": "ale symbol ms (125 Bd)",
+   "ok": true,
+   "measured": 8.0,
+   "expected": 8.0,
+   "tol": 0.1,
+   "ref": "MIL-STD-188-141A, https://www.wavecom.ch/content/ext/DecoderOnlineHelp/worddocuments/mil188141a.htm"
+  },
+  {
+   "name": "ale word s (3 x 49 symbols)",
+   "ok": true,
+   "measured": 0.3920000000000001,
+   "expected": 0.392,
+   "tol": 1e-06,
+   "ref": "MIL-STD-188-141A, https://www.wavecom.ch/content/ext/DecoderOnlineHelp/worddocuments/mil188141a.htm"
+  },
+  {
+   "name": "ncdxf 4U1UN four 1 s dashes",
+   "ok": true,
+   "measured": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "expected": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "tol": 0.02,
+   "ref": "https://ncdxf.org/beacon/beaconschedule.html"
+  },
+  {
+   "name": "ncdxf 4U1UN dash levels dB",
+   "ok": true,
+   "measured": [
+    0.0,
+    -10.0,
+    -20.0,
+    -30.0
+   ],
+   "expected": [
+    0.0,
+    -10.0,
+    -20.0,
+    -30.0
+   ],
+   "tol": 0.2,
+   "ref": "https://ncdxf.org/beacon/beaconschedule.html"
+  },
+  {
+   "name": "ncdxf 4U1UN callsign ends s",
+   "ok": true,
+   "measured": 3.6,
+   "expected": [
+    0,
+    6
+   ],
+   "ref": "https://ncdxf.org/beacon/beaconschedule.html"
+  },
+  {
+   "name": "ncdxf VE8AT four 1 s dashes",
+   "ok": true,
+   "measured": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "expected": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "tol": 0.02,
+   "ref": "https://ncdxf.org/beacon/beaconschedule.html"
+  },
+  {
+   "name": "ncdxf VE8AT dash levels dB",
+   "ok": true,
+   "measured": [
+    0.0,
+    -10.0,
+    -20.0,
+    -30.0
+   ],
+   "expected": [
+    0.0,
+    -10.0,
+    -20.0,
+    -30.0
+   ],
+   "tol": 0.2,
+   "ref": "https://ncdxf.org/beacon/beaconschedule.html"
+  },
+  {
+   "name": "ncdxf VE8AT callsign ends s",
+   "ok": true,
+   "measured": 2.84,
+   "expected": [
+    0,
+    6
+   ],
+   "ref": "https://ncdxf.org/beacon/beaconschedule.html"
+  },
+  {
+   "name": "ncdxf W6WX four 1 s dashes",
+   "ok": true,
+   "measured": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "expected": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "tol": 0.02,
+   "ref": "https://ncdxf.org/beacon/beaconschedule.html"
+  },
+  {
+   "name": "ncdxf W6WX dash levels dB",
+   "ok": true,
+   "measured": [
+    0.0,
+    -10.0,
+    -20.0,
+    -30.0
+   ],
+   "expected": [
+    0.0,
+    -10.0,
+    -20.0,
+    -30.0
+   ],
+   "tol": 0.2,
+   "ref": "https://ncdxf.org/beacon/beaconschedule.html"
+  },
+  {
+   "name": "ncdxf W6WX callsign ends s",
+   "ok": true,
+   "measured": 3.06,
+   "expected": [
+    0,
+    6
+   ],
+   "ref": "https://ncdxf.org/beacon/beaconschedule.html"
+  },
+  {
+   "name": "ncdxf KH6RS four 1 s dashes",
+   "ok": true,
+   "measured": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "expected": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "tol": 0.02,
+   "ref": "https://ncdxf.org/beacon/beaconschedule.html"
+  },
+  {
+   "name": "ncdxf KH6RS dash levels dB",
+   "ok": true,
+   "measured": [
+    0.0,
+    -10.0,
+    -20.0,
+    -30.0
+   ],
+   "expected": [
+    0.0,
+    -10.0,
+    -20.0,
+    -30.0
+   ],
+   "tol": 0.2,
+   "ref": "https://ncdxf.org/beacon/beaconschedule.html"
+  },
+  {
+   "name": "ncdxf KH6RS callsign ends s",
+   "ok": true,
+   "measured": 3.17,
+   "expected": [
+    0,
+    6
+   ],
+   "ref": "https://ncdxf.org/beacon/beaconschedule.html"
+  },
+  {
+   "name": "ncdxf ZL6B four 1 s dashes",
+   "ok": true,
+   "measured": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "expected": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "tol": 0.02,
+   "ref": "https://ncdxf.org/beacon/beaconschedule.html"
+  },
+  {
+   "name": "ncdxf ZL6B dash levels dB",
+   "ok": true,
+   "measured": [
+    0.0,
+    -10.0,
+    -20.0,
+    -30.0
+   ],
+   "expected": [
+    0.0,
+    -10.0,
+    -20.0,
+    -30.0
+   ],
+   "tol": 0.2,
+   "ref": "https://ncdxf.org/beacon/beaconschedule.html"
+  },
+  {
+   "name": "ncdxf ZL6B callsign ends s",
+   "ok": true,
+   "measured": 3.06,
+   "expected": [
+    0,
+    6
+   ],
+   "ref": "https://ncdxf.org/beacon/beaconschedule.html"
+  },
+  {
+   "name": "ncdxf VK6RBP four 1 s dashes",
+   "ok": true,
+   "measured": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "expected": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "tol": 0.02,
+   "ref": "https://ncdxf.org/beacon/beaconschedule.html"
+  },
+  {
+   "name": "ncdxf VK6RBP dash levels dB",
+   "ok": true,
+   "measured": [
+    0.0,
+    -10.0,
+    -20.0,
+    -30.0
+   ],
+   "expected": [
+    0.0,
+    -10.0,
+    -20.0,
+    -30.0
+   ],
+   "tol": 0.2,
+   "ref": "https://ncdxf.org/beacon/beaconschedule.html"
+  },
+  {
+   "name": "ncdxf VK6RBP callsign ends s",
+   "ok": true,
+   "measured": 4.26,
+   "expected": [
+    0,
+    6
+   ],
+   "ref": "https://ncdxf.org/beacon/beaconschedule.html"
+  },
+  {
+   "name": "ncdxf JA2IGY four 1 s dashes",
+   "ok": true,
+   "measured": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "expected": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "tol": 0.02,
+   "ref": "https://ncdxf.org/beacon/beaconschedule.html"
+  },
+  {
+   "name": "ncdxf JA2IGY dash levels dB",
+   "ok": true,
+   "measured": [
+    0.0,
+    -10.0,
+    -20.0,
+    -30.0
+   ],
+   "expected": [
+    0.0,
+    -10.0,
+    -20.0,
+    -30.0
+   ],
+   "tol": 0.2,
+   "ref": "https://ncdxf.org/beacon/beaconschedule.html"
+  },
+  {
+   "name": "ncdxf JA2IGY callsign ends s",
+   "ok": true,
+   "measured": 4.37,
+   "expected": [
+    0,
+    6
+   ],
+   "ref": "https://ncdxf.org/beacon/beaconschedule.html"
+  },
+  {
+   "name": "ncdxf RR9O four 1 s dashes",
+   "ok": true,
+   "measured": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "expected": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "tol": 0.02,
+   "ref": "https://ncdxf.org/beacon/beaconschedule.html"
+  },
+  {
+   "name": "ncdxf RR9O dash levels dB",
+   "ok": true,
+   "measured": [
+    0.0,
+    -10.0,
+    -20.0,
+    -30.0
+   ],
+   "expected": [
+    0.0,
+    -10.0,
+    -20.0,
+    -30.0
+   ],
+   "tol": 0.2,
+   "ref": "https://ncdxf.org/beacon/beaconschedule.html"
+  },
+  {
+   "name": "ncdxf RR9O callsign ends s",
+   "ok": true,
+   "measured": 3.17,
+   "expected": [
+    0,
+    6
+   ],
+   "ref": "https://ncdxf.org/beacon/beaconschedule.html"
+  },
+  {
+   "name": "ncdxf VR2B four 1 s dashes",
+   "ok": true,
+   "measured": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "expected": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "tol": 0.02,
+   "ref": "https://ncdxf.org/beacon/beaconschedule.html"
+  },
+  {
+   "name": "ncdxf VR2B dash levels dB",
+   "ok": true,
+   "measured": [
+    0.0,
+    -10.0,
+    -20.0,
+    -30.0
+   ],
+   "expected": [
+    0.0,
+    -10.0,
+    -20.0,
+    -30.0
+   ],
+   "tol": 0.2,
+   "ref": "https://ncdxf.org/beacon/beaconschedule.html"
+  },
+  {
+   "name": "ncdxf VR2B callsign ends s",
+   "ok": true,
+   "measured": 3.06,
+   "expected": [
+    0,
+    6
+   ],
+   "ref": "https://ncdxf.org/beacon/beaconschedule.html"
+  },
+  {
+   "name": "ncdxf 4S7B four 1 s dashes",
+   "ok": true,
+   "measured": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "expected": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "tol": 0.02,
+   "ref": "https://ncdxf.org/beacon/beaconschedule.html"
+  },
+  {
+   "name": "ncdxf 4S7B dash levels dB",
+   "ok": true,
+   "measured": [
+    0.0,
+    -10.0,
+    -20.0,
+    -30.0
+   ],
+   "expected": [
+    0.0,
+    -10.0,
+    -20.0,
+    -30.0
+   ],
+   "tol": 0.2,
+   "ref": "https://ncdxf.org/beacon/beaconschedule.html"
+  },
+  {
+   "name": "ncdxf 4S7B callsign ends s",
+   "ok": true,
+   "measured": 2.95,
+   "expected": [
+    0,
+    6
+   ],
+   "ref": "https://ncdxf.org/beacon/beaconschedule.html"
+  },
+  {
+   "name": "ncdxf ZS6DN four 1 s dashes",
+   "ok": true,
+   "measured": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "expected": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "tol": 0.02,
+   "ref": "https://ncdxf.org/beacon/beaconschedule.html"
+  },
+  {
+   "name": "ncdxf ZS6DN dash levels dB",
+   "ok": true,
+   "measured": [
+    0.0,
+    -10.0,
+    -20.0,
+    -30.0
+   ],
+   "expected": [
+    0.0,
+    -10.0,
+    -20.0,
+    -30.0
+   ],
+   "tol": 0.2,
+   "ref": "https://ncdxf.org/beacon/beaconschedule.html"
+  },
+  {
+   "name": "ncdxf ZS6DN callsign ends s",
+   "ok": true,
+   "measured": 3.17,
+   "expected": [
+    0,
+    6
+   ],
+   "ref": "https://ncdxf.org/beacon/beaconschedule.html"
+  },
+  {
+   "name": "ncdxf 5Z4B four 1 s dashes",
+   "ok": true,
+   "measured": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "expected": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "tol": 0.02,
+   "ref": "https://ncdxf.org/beacon/beaconschedule.html"
+  },
+  {
+   "name": "ncdxf 5Z4B dash levels dB",
+   "ok": true,
+   "measured": [
+    0.0,
+    -10.0,
+    -20.0,
+    -30.0
+   ],
+   "expected": [
+    0.0,
+    -10.0,
+    -20.0,
+    -30.0
+   ],
+   "tol": 0.2,
+   "ref": "https://ncdxf.org/beacon/beaconschedule.html"
+  },
+  {
+   "name": "ncdxf 5Z4B callsign ends s",
+   "ok": true,
+   "measured": 3.06,
+   "expected": [
+    0,
+    6
+   ],
+   "ref": "https://ncdxf.org/beacon/beaconschedule.html"
+  },
+  {
+   "name": "ncdxf 4X6TU four 1 s dashes",
+   "ok": true,
+   "measured": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "expected": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "tol": 0.02,
+   "ref": "https://ncdxf.org/beacon/beaconschedule.html"
+  },
+  {
+   "name": "ncdxf 4X6TU dash levels dB",
+   "ok": true,
+   "measured": [
+    0.0,
+    -10.0,
+    -20.0,
+    -30.0
+   ],
+   "expected": [
+    0.0,
+    -10.0,
+    -20.0,
+    -30.0
+   ],
+   "tol": 0.2,
+   "ref": "https://ncdxf.org/beacon/beaconschedule.html"
+  },
+  {
+   "name": "ncdxf 4X6TU callsign ends s",
+   "ok": true,
+   "measured": 3.38,
+   "expected": [
+    0,
+    6
+   ],
+   "ref": "https://ncdxf.org/beacon/beaconschedule.html"
+  },
+  {
+   "name": "ncdxf OH2B four 1 s dashes",
+   "ok": true,
+   "measured": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "expected": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "tol": 0.02,
+   "ref": "https://ncdxf.org/beacon/beaconschedule.html"
+  },
+  {
+   "name": "ncdxf OH2B dash levels dB",
+   "ok": true,
+   "measured": [
+    0.0,
+    -10.0,
+    -20.0,
+    -30.0
+   ],
+   "expected": [
+    0.0,
+    -10.0,
+    -20.0,
+    -30.0
+   ],
+   "tol": 0.2,
+   "ref": "https://ncdxf.org/beacon/beaconschedule.html"
+  },
+  {
+   "name": "ncdxf OH2B callsign ends s",
+   "ok": true,
+   "measured": 3.17,
+   "expected": [
+    0,
+    6
+   ],
+   "ref": "https://ncdxf.org/beacon/beaconschedule.html"
+  },
+  {
+   "name": "ncdxf CS3B four 1 s dashes",
+   "ok": true,
+   "measured": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "expected": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "tol": 0.02,
+   "ref": "https://ncdxf.org/beacon/beaconschedule.html"
+  },
+  {
+   "name": "ncdxf CS3B dash levels dB",
+   "ok": true,
+   "measured": [
+    0.0,
+    -10.0,
+    -20.0,
+    -30.0
+   ],
+   "expected": [
+    0.0,
+    -10.0,
+    -20.0,
+    -30.0
+   ],
+   "tol": 0.2,
+   "ref": "https://ncdxf.org/beacon/beaconschedule.html"
+  },
+  {
+   "name": "ncdxf CS3B callsign ends s",
+   "ok": true,
+   "measured": 2.95,
+   "expected": [
+    0,
+    6
+   ],
+   "ref": "https://ncdxf.org/beacon/beaconschedule.html"
+  },
+  {
+   "name": "ncdxf LU4AA four 1 s dashes",
+   "ok": true,
+   "measured": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "expected": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "tol": 0.02,
+   "ref": "https://ncdxf.org/beacon/beaconschedule.html"
+  },
+  {
+   "name": "ncdxf LU4AA dash levels dB",
+   "ok": true,
+   "measured": [
+    0.0,
+    -10.0,
+    -20.0,
+    -30.0
+   ],
+   "expected": [
+    0.0,
+    -10.0,
+    -20.0,
+    -30.0
+   ],
+   "tol": 0.2,
+   "ref": "https://ncdxf.org/beacon/beaconschedule.html"
+  },
+  {
+   "name": "ncdxf LU4AA callsign ends s",
+   "ok": true,
+   "measured": 3.06,
+   "expected": [
+    0,
+    6
+   ],
+   "ref": "https://ncdxf.org/beacon/beaconschedule.html"
+  },
+  {
+   "name": "ncdxf OA4B four 1 s dashes",
+   "ok": true,
+   "measured": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "expected": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "tol": 0.02,
+   "ref": "https://ncdxf.org/beacon/beaconschedule.html"
+  },
+  {
+   "name": "ncdxf OA4B dash levels dB",
+   "ok": true,
+   "measured": [
+    0.0,
+    -10.0,
+    -20.0,
+    -30.0
+   ],
+   "expected": [
+    0.0,
+    -10.0,
+    -20.0,
+    -30.0
+   ],
+   "tol": 0.2,
+   "ref": "https://ncdxf.org/beacon/beaconschedule.html"
+  },
+  {
+   "name": "ncdxf OA4B callsign ends s",
+   "ok": true,
+   "measured": 2.84,
+   "expected": [
+    0,
+    6
+   ],
+   "ref": "https://ncdxf.org/beacon/beaconschedule.html"
+  },
+  {
+   "name": "ncdxf YV5B four 1 s dashes",
+   "ok": true,
+   "measured": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "expected": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "tol": 0.02,
+   "ref": "https://ncdxf.org/beacon/beaconschedule.html"
+  },
+  {
+   "name": "ncdxf YV5B dash levels dB",
+   "ok": true,
+   "measured": [
+    0.0,
+    -10.0,
+    -20.0,
+    -30.0
+   ],
+   "expected": [
+    0.0,
+    -10.0,
+    -20.0,
+    -30.0
+   ],
+   "tol": 0.2,
+   "ref": "https://ncdxf.org/beacon/beaconschedule.html"
+  },
+  {
+   "name": "ncdxf YV5B callsign ends s",
+   "ok": true,
+   "measured": 3.06,
+   "expected": [
+    0,
+    6
+   ],
+   "ref": "https://ncdxf.org/beacon/beaconschedule.html"
+  },
+  {
+   "name": "sitorb train NAVTEX shift Hz",
+   "ok": true,
+   "measured": 170.0,
+   "expected": 170.0,
+   "tol": 6.0,
+   "ref": "https://www.sigidwiki.com/wiki/SITOR-B"
+  },
+  {
+   "name": "sitorb train NAVTEX baud",
+   "ok": true,
+   "measured": 100.0,
+   "expected": 100.0,
+   "tol": 2.0,
+   "ref": "https://www.sigidwiki.com/wiki/SITOR-B"
+  },
+  {
+   "name": "sitorb train SITORB shift Hz",
+   "ok": true,
+   "measured": 170.0,
+   "expected": 170.0,
+   "tol": 6.0,
+   "ref": "https://www.sigidwiki.com/wiki/SITOR-B"
+  },
+  {
+   "name": "sitorb train SITORB baud",
+   "ok": true,
+   "measured": 100.0,
+   "expected": 100.0,
+   "tol": 2.0,
+   "ref": "https://www.sigidwiki.com/wiki/SITOR-B"
+  },
+  {
+   "name": "sitorb test NAVTEX shift Hz",
+   "ok": true,
+   "measured": 170.0,
+   "expected": 170.0,
+   "tol": 6.0,
+   "ref": "https://www.sigidwiki.com/wiki/SITOR-B"
+  },
+  {
+   "name": "sitorb test NAVTEX baud",
+   "ok": true,
+   "measured": 100.0,
+   "expected": 100.0,
+   "tol": 2.0,
+   "ref": "https://www.sigidwiki.com/wiki/SITOR-B"
+  },
+  {
+   "name": "sitorb test SITORB shift Hz",
+   "ok": true,
+   "measured": 170.0,
+   "expected": 170.0,
+   "tol": 6.0,
+   "ref": "https://www.sigidwiki.com/wiki/SITOR-B"
+  },
+  {
+   "name": "sitorb test SITORB baud",
+   "ok": true,
+   "measured": 100.0,
+   "expected": 100.0,
+   "tol": 2.0,
+   "ref": "https://www.sigidwiki.com/wiki/SITOR-B"
+  }
+ ],
+ "all_ok": true
 }
