@@ -4,6 +4,20 @@ Version numbers: MINOR = signal batch (new classes and model), PATCH = fixes, to
 sigidwiki-monitor updates within a batch. Each entry links to its results document.
 Format based on https://keepachangelog.com/en/1.1.0/ .
 
+## [0.13.9] - 2026-11-29
+### Security
+- Checkpoints load with `torch.load(weights_only=True)` everywhere: inference, fine-tune init
+  and training resume (issue #7). The resume file now stores numpy's RNG state as plain lists.
+### Changed
+- New checkpoint format "sigint-ckpt-1" (stress/train.py): state_dict plus the ordered class
+  names, input channels and feature version. predict() and the pipeline's band-plan, ACF and
+  signature steps name classes from the model's own list, not synth.CLASSES. A load is refused
+  when names, channels or feature version disagree with the weights or the code.
+- Older plain state_dict models get a sidecar `<model>.json`; data/resnet18_modes_b15_10.json is
+  added for the shipped model. Without one, a warning says the class list is assumed.
+- data/SHA256SUMS lists the shipped model; a listed file whose hash differs is refused.
+  tests/test_issue7_checkpoint.py.
+
 ## [0.13.8] - 2026-11-29
 ### Fixed
 - `--wav` mode (issue #11): each file is cut into 15 s windows (a remainder is covered by one

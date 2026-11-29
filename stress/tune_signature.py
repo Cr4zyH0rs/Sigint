@@ -10,7 +10,7 @@ from sigint.model import Classifier
 n = int(sys.argv[1]) if len(sys.argv) > 1 else 40
 rows_f = os.environ.get("SIGINT_TUNE_ROWS", "results/signature_tune_rows.json")
 clf = Classifier(os.environ["SIGINT_MODEL"])
-C = synth.CLASSES[:clf.model.fc.out_features]
+C = clf.classes
 rng = np.random.default_rng(77)
 rows = json.load(open(rows_f)) if os.path.exists(rows_f) else []
 done = len(rows)

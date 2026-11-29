@@ -57,7 +57,7 @@ def main():
     import torch
     from sigint.model import Classifier
     clf = Classifier(model)
-    C = synth.CLASSES[:clf.model.fc.out_features]
+    C = clf.classes
     rng = np.random.default_rng(SEED)
     jobs = [("class", c, SEED + ci * 1000 + k, float(rng.uniform(-20, 15)))
             for ci, c in enumerate(C) for k in range(n)]
