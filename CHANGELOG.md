@@ -48,6 +48,8 @@ Format based on https://keepachangelog.com/en/1.1.0/ .
   turned into "unknown": 95.72 % -> 95.90 % at SNR >= -10 dB counting "unknown" as wrong, wrong
   class names 42 -> 40. The band plan stays (1 fixed, 0 broken, 0 of 112 legitimate off-plan
   windows lost).
+  On the receiver-filter model (results/production_check_rx.json) the live path scores 94.65 %
+  at >= -10 dB with 33 wrong class names (classifier alone: 96.41 %, 98 wrong).
 - docs: the Olivia/Contestia and MFSK/THOR trial decodes behind 98.7 % are marked test-only.
   tests/test_issue8_production_path.py.
 
