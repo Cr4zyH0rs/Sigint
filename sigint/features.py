@@ -15,6 +15,8 @@ N_FFT = 2048          # 5.86 Hz bins
 HOP = 512             # 42.7 ms
 F_LO, F_HI = 100.0, 3100.0
 F_BINS = 128          # pooled frequency bins (~23 Hz each)
+N_WIN = 180000        # every model is trained on exactly 15 s at 12 kHz
+MC_SHAPE = (3, F_BINS, 352)
 
 
 def spectrogram(x: np.ndarray) -> np.ndarray:
@@ -45,6 +47,11 @@ def spectrogram_mc(x: np.ndarray) -> np.ndarray:
        Resolves symbol lengths the 42.7 ms hop cannot (Contestia 16 ms vs Olivia 32 ms symbols
        at 250 Hz; MFSK vs THOR keying).
     """
+    if len(x) != N_WIN:
+        # channel 2 is a fixed 352-frame crop while channels 0 and 1 grow with the input, so any
+        # other length fails in np.stack (issue #11); callers slice to 15 s first
+        raise ValueError(f"spectrogram_mc needs exactly {N_WIN} samples (15 s at 12 kHz), "
+                         f"got {len(x)}; slice longer audio with pipeline.wav_windows")
     x = x.astype(np.float32)
     ch0 = spectrogram(x)
     # frequency zoom
@@ -61,7 +68,9 @@ def spectrogram_mc(x: np.ndarray) -> np.ndarray:
     S2 = S2[(f2 >= F_LO)][:F_BINS]
     mid = S2.shape[1] // 2
     T = librosa.power_to_db(S2[:, mid - 176:mid + 176], ref=np.max, top_db=80.0)
-    return np.stack([ch0, _std(Z), _std(T)])
+    out = np.stack([ch0, _std(Z), _std(T)])
+    assert out.shape == MC_SHAPE, out.shape
+    return out
 
 
 def occupancy(x: np.ndarray, lo=150.0, hi=3100.0, thresh_db=6.0, nperseg=4096,

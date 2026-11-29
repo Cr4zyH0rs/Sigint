@@ -4,6 +4,16 @@ Version numbers: MINOR = signal batch (new classes and model), PATCH = fixes, to
 sigidwiki-monitor updates within a batch. Each entry links to its results document.
 Format based on https://keepachangelog.com/en/1.1.0/ .
 
+## [0.13.8] - 2026-11-29
+### Fixed
+- `--wav` mode (issue #11): each file is cut into 15 s windows (a remainder is covered by one
+  more window aligned to the file end, overlapping the previous one, never zero-padded); window
+  time comes from `--wav-utc`, a WSJT-X YYMMDD_HHMMSS file name, or the file's mtime minus its
+  length, instead of the processing time. An unreadable or too-short file, or a failing window,
+  is reported as one JSON log line and skipped; the exit status is 1 if anything failed.
+- features.spectrogram_mc raises a clear ValueError for anything but 180,000 samples and checks
+  its (3, 128, 352) output. tests/test_issue11_wav_mode.py.
+
 ## [0.13.7] - 2026-11-29
 ### Added
 - Reject path (issue #4), in ID-only mode as well as label mode: windows below -90 dBFS are

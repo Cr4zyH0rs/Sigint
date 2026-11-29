@@ -9,7 +9,10 @@ fldigi). It exists only to label amateur training data, e.g. keep an FT8 clip as
 training data only if WSJT-X's own decoder confirms it is FT8.
 
 Run live:   python -m sigint.pipeline --device "USB Audio CODEC" --model data/resnet18_modes.pt
-Run on WAVs: python -m sigint.pipeline --wav file1.wav file2.wav ...
+Run on WAVs: python -m sigint.pipeline --wav file1.wav file2.wav ... [--wav-utc 2026-11-29T04:00:00Z]
+             Each file is cut into 15 s windows (see wav_windows); the window time comes from
+             --wav-utc, else a WSJT-X style YYMMDD_HHMMSS name, else the file's modification
+             time minus its length.
 """
 from __future__ import annotations
 
@@ -18,6 +21,7 @@ import datetime as dt
 import json
 import logging
 import os
+import re
 import time
 import traceback
 from dataclasses import dataclass, field
@@ -251,6 +255,80 @@ _SKIP_TEXT = {
 }
 
 
+_WSJTX_NAME = re.compile(r"(\d{6})_(\d{6})")
+
+
+def wav_start_utc(path: str, duration_s: float, given: float | None = None) -> tuple[float, str]:
+    """UTC start of a recording and where it came from ("arg", "name" or "mtime").
+
+    WSJT-X saves its .wav files as YYMMDD_HHMMSS.wav, named after the UTC start of the
+    period (Qt date format "yyMMdd_hhmmss" in WSJT-X's widgets/mainwindow.cpp; the string is
+    present in the Debian wsjtx 2.7.0 binary).
+    Without a name like that, the file's modification time is taken as the end of the
+    recording, which holds for a recorder that writes until it stops.
+    """
+    if given is not None:
+        return float(given), "arg"
+    m = _WSJTX_NAME.search(os.path.basename(path))
+    if m:
+        try:
+            t = dt.datetime.strptime(m.group(1) + m.group(2), "%y%m%d%H%M%S")
+            return t.replace(tzinfo=dt.timezone.utc).timestamp(), "name"
+        except ValueError:
+            pass
+    return os.path.getmtime(path) - duration_s, "mtime"
+
+
+def wav_windows(x12k: np.ndarray, t0: float, period: float = slicer.PERIOD):
+    """Yield (utc_start, window) for consecutive 15 s windows of a 12 kHz recording.
+
+    A remainder shorter than a window is covered by one more window aligned to the end of the
+    file (it overlaps the previous one), so no audio is dropped and nothing is zero-padded.
+    A file shorter than one window yields nothing.
+    """
+    n = int(round(period * slicer.OUT_FS))
+    if len(x12k) < n:
+        return
+    k = 0
+    for k in range(len(x12k) // n):
+        yield t0 + k * period, x12k[k * n:(k + 1) * n]
+    if len(x12k) % n:
+        yield t0 + (len(x12k) - n) / slicer.OUT_FS, x12k[-n:]
+
+
+def run_wavs(p: "Pipeline", files, utc=None, label_mode=False) -> int:
+    """Process WAV files window by window. A bad file or window is reported and skipped.
+    Returns the number of failures (files that could not be read plus failed windows)."""
+    bad = 0
+    for f in files:
+        try:
+            x, fs = sf.read(f, dtype="float32", always_2d=True)
+            x = slicer.to_12k(x.mean(1), fs)
+            t0, src = wav_start_utc(f, len(x) / slicer.OUT_FS, utc)
+        except Exception as e:
+            bad += 1
+            log.error("wav_failed %s", json.dumps({"file": f, "error": type(e).__name__,
+                                                   "message": str(e)[:500]}))
+            continue
+        wins = list(wav_windows(x, t0))
+        if not wins:
+            bad += 1
+            log.error("wav_failed %s", json.dumps({"file": f, "error": "TooShort",
+                                                   "message": f"{len(x) / slicer.OUT_FS:.1f} s < 15 s"}))
+            continue
+        for t, w in wins:
+            try:
+                r = p.process(w, t)
+            except Exception as e:
+                bad += 1
+                p._window_failed(t, e)
+                continue
+            iso = dt.datetime.fromtimestamp(t, dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            print(f, iso, f"(time from {src})", r.label, f"{r.confidence:.2f}", r.freq_hz, r.bw_hz,
+                  [d.text for d in r.decodes] if label_mode else "", r.explanation)
+    return bad
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", required=True)
@@ -258,6 +336,8 @@ def main():
     ap.add_argument("--device")
     ap.add_argument("--samplerate", type=int, default=48000)
     ap.add_argument("--wav", nargs="*")
+    ap.add_argument("--wav-utc", help="UTC start of the --wav recordings, ISO 8601 "
+                    "(e.g. 2026-11-29T04:00:00Z); default: from the file name or mtime")
     ap.add_argument("--ollama-model", default="llama3.2:3b")
     ap.add_argument("--no-llm", action="store_true")
     ap.add_argument("--whisper", default="base.en")
@@ -285,12 +365,9 @@ def main():
                  label_mode=a.label_mode, dial_hz=a.dial_hz, min_conf=a.min_conf,
                  min_dbfs=a.min_dbfs)
     if a.wav:
-        for f in a.wav:
-            x, fs = sf.read(f, dtype="float32")
-            x = slicer.to_12k(x if x.ndim == 1 else x.mean(1), fs)
-            r = p.process(x, time.time())
-            print(f, r.label, f"{r.confidence:.2f}", r.freq_hz, r.bw_hz,
-                  [d.text for d in r.decodes] if a.label_mode else "", r.explanation)
+        utc = (dt.datetime.fromisoformat(a.wav_utc.replace("Z", "+00:00")).timestamp()
+               if a.wav_utc else None)
+        raise SystemExit(1 if run_wavs(p, a.wav, utc, a.label_mode) else 0)
     else:
         from .capture import AudioCapture
         p.run_live(AudioCapture(device=a.device, samplerate=a.samplerate))
