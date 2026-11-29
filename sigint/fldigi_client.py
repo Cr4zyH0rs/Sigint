@@ -50,15 +50,30 @@ class FldigiClient:
     def clear(self):
         self.proxy.text.clear_rx()
 
-    def rx_text(self) -> str:
-        n = self.proxy.text.get_rx_length()
+    def rx_length(self) -> int:
+        return int(self.proxy.text.get_rx_length())
+
+    def rx_range(self, start: int, n: int) -> str:
+        """Characters [start, start+n) of fldigi's RX pane (text.get_rx takes start, length)."""
         if n <= 0:
             return ""
-        data = self.proxy.text.get_rx(0, n)
+        data = self.proxy.text.get_rx(int(start), int(n))
         raw = data.data if isinstance(data, xmlrpc.client.Binary) else data
         if isinstance(raw, bytes):
             return raw.decode("utf-8", "replace")
         return str(raw)
+
+    def rx_text(self) -> str:
+        return self.rx_range(0, self.rx_length())
+
+    def rx_since(self, offset: int) -> tuple[str, int]:
+        """Text printed since `offset`, and the new offset (issue #13: read by offset instead
+        of get_rx + clear_rx, which lost text printed between the two calls). If the pane was
+        cleared meanwhile (length < offset), read from the start."""
+        n = self.rx_length()
+        if n < offset:
+            offset = 0
+        return self.rx_range(offset, n - offset), n
 
     def read_after(self, seconds: float) -> str:
         time.sleep(seconds)

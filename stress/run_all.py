@@ -499,7 +499,14 @@ class _MockOllama(http.server.BaseHTTPRequestHandler):
 
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        if self.path == "/loop":          # redirect loop -> requests.TooManyRedirects
+            self.send_response(307); self.send_header("Location", "/loop"); self.end_headers(); return
         m = _MockOllama.plan.pop(0) if _MockOllama.plan else "ok"
+        if m == "redirect":
+            self.send_response(307); self.send_header("Location", "/loop"); self.end_headers(); return
+        if m == "chunked":                # bad chunk size -> requests.ChunkedEncodingError (issue #13)
+            self.send_response(200); self.send_header("Transfer-Encoding", "chunked"); self.end_headers()
+            self.wfile.write(b"zz\r\nnot a chunk"); self.wfile.flush(); self.close_connection = True; return
         if m == "slow":
             time.sleep(1.5)
             m = "ok"
@@ -512,6 +519,8 @@ class _MockOllama(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         if m == "badjson":
             self.wfile.write(b'{"response": "trunc')
+        elif m == "list":                 # valid JSON, wrong shape (issue #13)
+            self.wfile.write(b'["not", "an", "object"]')
         elif m == "empty":
             self.wfile.write(json.dumps({"model": body["model"], "response": "", "done": True}).encode())
         else:
@@ -524,11 +533,11 @@ def t_ollama_client(n, seed):
     th = threading.Thread(target=srv.serve_forever, daemon=True)
     th.start()
     url = f"http://127.0.0.1:{srv.server_address[1]}"
-    faults = ["ok", "500", "404", "slow", "badjson", "empty"]
+    faults = ["ok", "500", "404", "slow", "badjson", "empty", "list", "chunked", "redirect"]
     raised, wrong, times, outcomes = 0, 0, [], {}
     retries = 2
     for it in range(n):
-        plan = list(rng.choice(faults, retries + 1, p=[.4, .15, .1, .15, .1, .1]))
+        plan = list(rng.choice(faults, retries + 1, p=[.4, .1, .05, .1, .05, .05, .1, .1, .05]))
         down = rng.random() < 0.1
         _MockOllama.plan = list(plan)
         ex = explain.Explainer(model="llama3.2:3b", url=("http://127.0.0.1:1" if down else url), timeout=1.0,
@@ -876,13 +885,45 @@ TESTS = dict(fam_check=t_fam_check, oc_check=t_oc_check, acf_check=t_acf_check, 
              fldigi_psk31=t_fldigi_psk31, fldigi_rtty=t_fldigi_rtty,
              fldigi_psk31_est=t_fldigi_psk31_est, fldigi_rtty_est=t_fldigi_rtty_est)
 
-if __name__ == "__main__":
-    ap = argparse.ArgumentParser()
-    ap.add_argument("tests", nargs="*")
+# Keys whose non-zero value means a test failed (issue #14). Measurement-only tests (accuracy,
+# decode rate, timing) have no pass mark here and are reported, not gated.
+FAIL_COUNT_KEYS = ("fails", "roundtrip_fails", "fuzz_unexpected_exceptions", "raised", "wrong_outcome",
+                   "crashed")
+
+
+def failures(name, out):
+    """List of failure reasons for one test's result dict (empty list = pass)."""
+    why = []
+    if "harness_error" in out:
+        why.append("harness_error: " + out["harness_error"].strip().splitlines()[-1])
+    if "error" in out:                                   # e.g. "fldigi not reachable"
+        why.append("error: " + str(out["error"]))
+    for k in FAIL_COUNT_KEYS:
+        v = out.get(k)
+        if isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0:
+            why.append(f"{k}={v}")
+    # ID-only guarantee (README): without --label-mode no decoder runs, nothing decoded is stored,
+    # and no message text reaches the LLM prompt
+    if name == "end_to_end":
+        for k in ("decoders_invoked", "decode_rows_stored", "prompts_containing_message_text"):
+            if out.get(k):
+                why.append(f"ID-only violated: {k}={out[k]}")
+    return why
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="Stress tests. Exit status 0 = every selected test "
+                                 "passed, 1 = a test failed or raised, 2 = bad arguments.")
+    ap.add_argument("tests", nargs="*", help=f"default: all of {', '.join(TESTS)}")
     ap.add_argument("--n", type=int, default=100)
     ap.add_argument("--seed", type=int, default=0)
-    a = ap.parse_args()
-    os.makedirs(os.path.join(ROOT, "results"), exist_ok=True)
+    ap.add_argument("--results-dir", default=os.environ.get("SIGINT_RESULTS_DIR", os.path.join(ROOT, "results")))
+    a = ap.parse_args(argv)
+    unknown = [t for t in a.tests if t not in TESTS]
+    if unknown:
+        ap.error(f"unknown test(s): {', '.join(unknown)}")      # exits 2
+    os.makedirs(a.results_dir, exist_ok=True)
+    failed = {}
     for name in a.tests or list(TESTS):
         t = time.time()
         try:
@@ -890,6 +931,22 @@ if __name__ == "__main__":
         except Exception:
             out = dict(harness_error=traceback.format_exc())
         out["wall_s"] = round(time.time() - t, 1)
-        with open(os.path.join(ROOT, "results", f"{name}_seed{a.seed}.json"), "w") as f:
+        why = failures(name, out)
+        out["passed"] = not why
+        if why:
+            out["failure_reasons"] = why
+            failed[name] = why
+        with open(os.path.join(a.results_dir, f"{name}_seed{a.seed}.json"), "w") as f:
             json.dump(out, f, indent=1, default=str)
-        print(name, json.dumps({k: v for k, v in out.items() if not isinstance(v, (list, dict)) or k in ("by_snr",)}, default=str)[:600], flush=True)
+        print(name, "PASS" if not why else "FAIL",
+              json.dumps({k: v for k, v in out.items() if not isinstance(v, (list, dict)) or k in ("by_snr",)},
+                         default=str)[:600], flush=True)
+    n_run = len(a.tests or TESTS)
+    print(f"{n_run - len(failed)}/{n_run} tests passed", flush=True)
+    for name, why in failed.items():
+        print(f"FAIL {name}: {'; '.join(why)}", file=sys.stderr, flush=True)
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

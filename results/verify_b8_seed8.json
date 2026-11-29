@@ -39,30 +39,29 @@
   "obw99_hz": 516,
   "expected": "8 carriers, 60 Hz, centre 1500 Hz, 500 Hz"
  },
- "rpr_preamble_ms": 160.0,
  "dtmf": {
   "profile": "whelen",
   "n_digits": 5,
   "pairs": [
    [
-    941.0,
-    1633.0
+    941.2,
+    1632.9
    ],
    [
-    852.0,
-    1336.0
+    852.2,
+    1335.9
    ],
    [
-    770.0,
-    1336.0
+    770.1,
+    1335.9
    ],
    [
-    697.0,
-    1209.0
+    696.9,
+    1208.9
    ],
    [
-    697.0,
-    1633.0
+    696.9,
+    1632.9
    ]
   ],
   "tone_ms": [
@@ -73,5 +72,222 @@
    41
   ],
   "expected": "row 697/770/852/941 + column 1209/1336/1477/1633 Hz; timing per profile"
- }
+ },
+ "checks": [
+  {
+   "name": "freedv 1600 99% bandwidth Hz",
+   "ok": true,
+   "measured": 1221.6796875,
+   "expected": [
+    1125,
+    1300
+   ],
+   "ref": "https://www.sigidwiki.com/wiki/Frequency_Division_Multiplex_Digital_Voice_(FDMDV)"
+  },
+  {
+   "name": "freedv 1600 spectral centre Hz (codec2 centre 1500 Hz)",
+   "ok": true,
+   "measured": 1498.5618825489987,
+   "expected": 1500.0,
+   "tol": 50.0,
+   "ref": "https://www.sigidwiki.com/wiki/Frequency_Division_Multiplex_Digital_Voice_(FDMDV)"
+  },
+  {
+   "name": "freedv 700C 99% bandwidth Hz",
+   "ok": true,
+   "measured": 1457.51953125,
+   "expected": [
+    1350,
+    1800
+   ],
+   "ref": "https://www.sigidwiki.com/wiki/FreeDV_COHPSK"
+  },
+  {
+   "name": "freedv 700C spectral centre Hz (codec2 centre 1500 Hz)",
+   "ok": true,
+   "measured": 1465.0313144752872,
+   "expected": 1500.0,
+   "tol": 50.0,
+   "ref": "https://www.sigidwiki.com/wiki/FreeDV_COHPSK"
+  },
+  {
+   "name": "freedv 700D 99% bandwidth Hz",
+   "ok": true,
+   "measured": 1166.015625,
+   "expected": [
+    900,
+    1200
+   ],
+   "ref": "https://github.com/drowe67/codec2/blob/main/README_freedv.md"
+  },
+  {
+   "name": "freedv 700D spectral centre Hz (codec2 centre 1500 Hz)",
+   "ok": true,
+   "measured": 1496.1344134219523,
+   "expected": 1500.0,
+   "tol": 50.0,
+   "ref": "https://github.com/drowe67/codec2/blob/main/README_freedv.md"
+  },
+  {
+   "name": "freedv 700E 99% bandwidth Hz",
+   "ok": true,
+   "measured": 1646.484375,
+   "expected": [
+    1350,
+    1800
+   ],
+   "ref": "https://github.com/drowe67/codec2/blob/main/README_freedv.md"
+  },
+  {
+   "name": "freedv 700E spectral centre Hz (codec2 centre 1500 Hz)",
+   "ok": true,
+   "measured": 1497.5140487181786,
+   "expected": 1500.0,
+   "tol": 50.0,
+   "ref": "https://github.com/drowe67/codec2/blob/main/README_freedv.md"
+  },
+  {
+   "name": "freedv 1600 pilot (strongest line) Hz",
+   "ok": true,
+   "measured": 1486.8,
+   "expected": 1500.0,
+   "tol": 20.0,
+   "ref": "https://www.sigidwiki.com/wiki/Frequency_Division_Multiplex_Digital_Voice_(FDMDV)"
+  },
+  {
+   "name": "rpr_bpsk 99% bandwidth Hz",
+   "ok": true,
+   "measured": 514.16015625,
+   "expected": 500.0,
+   "tol": 30.0,
+   "ref": "https://www.sigidwiki.com/wiki/Robust_PACKET , https://wavecom.ch/content/pdf/advanced_protocol_robust-packet.pdf"
+  },
+  {
+   "name": "rpr 8 carriers",
+   "ok": true,
+   "measured": 8,
+   "expected": 8,
+   "ref": "https://www.sigidwiki.com/wiki/Robust_PACKET , https://wavecom.ch/content/pdf/advanced_protocol_robust-packet.pdf"
+  },
+  {
+   "name": "rpr carrier spacing Hz",
+   "ok": true,
+   "measured": 60.05859375,
+   "expected": 60.0,
+   "tol": 0.5,
+   "ref": "https://www.sigidwiki.com/wiki/Robust_PACKET , https://wavecom.ch/content/pdf/advanced_protocol_robust-packet.pdf"
+  },
+  {
+   "name": "rpr carrier-grid centre Hz",
+   "ok": true,
+   "measured": 1500.0,
+   "expected": 1500.0,
+   "tol": 2.0,
+   "ref": "https://www.sigidwiki.com/wiki/Robust_PACKET , https://wavecom.ch/content/pdf/advanced_protocol_robust-packet.pdf"
+  },
+  {
+   "name": "rpr_qpsk 99% bandwidth Hz",
+   "ok": true,
+   "measured": 515.625,
+   "expected": 500.0,
+   "tol": 30.0,
+   "ref": "https://www.sigidwiki.com/wiki/Robust_PACKET , https://wavecom.ch/content/pdf/advanced_protocol_robust-packet.pdf"
+  },
+  {
+   "name": "dtmf digit 0: one row + one column tone within 1.5 %",
+   "ok": true,
+   "measured": [
+    941.2,
+    1632.9
+   ],
+   "expected": [
+    941,
+    1633
+   ],
+   "ref": "https://en.wikipedia.org/wiki/Dual-tone_multi-frequency_signaling , https://www.sigidwiki.com/wiki/Dual_Tone_Multi_Frequency_(DTMF)"
+  },
+  {
+   "name": "dtmf digit 1: one row + one column tone within 1.5 %",
+   "ok": true,
+   "measured": [
+    852.2,
+    1335.9
+   ],
+   "expected": [
+    852,
+    1336
+   ],
+   "ref": "https://en.wikipedia.org/wiki/Dual-tone_multi-frequency_signaling , https://www.sigidwiki.com/wiki/Dual_Tone_Multi_Frequency_(DTMF)"
+  },
+  {
+   "name": "dtmf digit 2: one row + one column tone within 1.5 %",
+   "ok": true,
+   "measured": [
+    770.1,
+    1335.9
+   ],
+   "expected": [
+    770,
+    1336
+   ],
+   "ref": "https://en.wikipedia.org/wiki/Dual-tone_multi-frequency_signaling , https://www.sigidwiki.com/wiki/Dual_Tone_Multi_Frequency_(DTMF)"
+  },
+  {
+   "name": "dtmf digit 3: one row + one column tone within 1.5 %",
+   "ok": true,
+   "measured": [
+    696.9,
+    1208.9
+   ],
+   "expected": [
+    697,
+    1209
+   ],
+   "ref": "https://en.wikipedia.org/wiki/Dual-tone_multi-frequency_signaling , https://www.sigidwiki.com/wiki/Dual_Tone_Multi_Frequency_(DTMF)"
+  },
+  {
+   "name": "dtmf digit 4: one row + one column tone within 1.5 %",
+   "ok": true,
+   "measured": [
+    696.9,
+    1632.9
+   ],
+   "expected": [
+    697,
+    1633
+   ],
+   "ref": "https://en.wikipedia.org/wiki/Dual-tone_multi-frequency_signaling , https://www.sigidwiki.com/wiki/Dual_Tone_Multi_Frequency_(DTMF)"
+  },
+  {
+   "name": "dtmf at least 3 digits",
+   "ok": true,
+   "measured": 5,
+   "expected": ">= 3",
+   "ref": "https://en.wikipedia.org/wiki/Dual-tone_multi-frequency_signaling , https://www.sigidwiki.com/wiki/Dual_Tone_Multi_Frequency_(DTMF)"
+  },
+  {
+   "name": "dtmf tone lengths equal within 5 ms",
+   "ok": true,
+   "measured": [
+    41,
+    41,
+    41,
+    41,
+    41
+   ],
+   "expected": "equal",
+   "ref": "https://en.wikipedia.org/wiki/Dual-tone_multi-frequency_signaling , https://www.sigidwiki.com/wiki/Dual_Tone_Multi_Frequency_(DTMF)"
+  },
+  {
+   "name": "dtmf tone ms",
+   "ok": true,
+   "measured": 41.0,
+   "expected": [
+    18,
+    1005
+   ],
+   "ref": "https://en.wikipedia.org/wiki/Dual-tone_multi-frequency_signaling , https://www.sigidwiki.com/wiki/Dual_Tone_Multi_Frequency_(DTMF)"
+  }
+ ],
+ "all_ok": true
 }

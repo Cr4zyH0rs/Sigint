@@ -1,0 +1,23 @@
+{
+ "note": "time-scaled x0.01; delays reported in real seconds",
+ "old": {
+  "worker": "ThreadPoolExecutor(1), no deadline",
+  "windows": 100,
+  "explanation_rows": 8,
+  "skipped_rows": 0,
+  "rows_missing_when_last_window_done": 92,
+  "delay_s_median": 767.3274115999959,
+  "delay_s_max": 1352.503105300002,
+  "sim_wall_s": 14.85
+ },
+ "new": {
+  "worker": "JobQueue(4, 30 s) + 45 s deadline",
+  "windows": 100,
+  "explanation_rows": 100,
+  "skipped_rows": 66,
+  "rows_missing_when_last_window_done": 4,
+  "delay_s_median": 52.350389999998015,
+  "delay_s_max": 74.91043539999964,
+  "sim_wall_s": 14.85
+ }
+}

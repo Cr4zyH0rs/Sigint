@@ -26,7 +26,8 @@ jt9 / faster-whisper / fldigi, only for labelling amateur training data.
 Setup on your own computer with the IC-7300: see `docs/setup_ic7300.md`.
 
 ```
-pip install numpy scipy librosa soundfile sounddevice torch torchvision requests
+pip install -r requirements.txt   # pinned versions (Python 3.13); exact tested set: requirements-lock.txt
+pip install -r requirements-label.txt   # optional: faster-whisper, only for --label-mode
 sudo apt install wsjtx            # jt9, ft8sim (training data + label mode)
 # optional: retrain from scratch (writes data/resnet18_modes.pt, not tracked)
 python stress/make_dataset.py 400 && python stress/train.py 8
@@ -36,6 +37,33 @@ python stress/run_all.py --n 100 --seed 0      # all stress tests
 
 The tracked model is `data/resnet18_modes_b15_10.pt`; its hash and scores are in
 `docs/MODEL_CARD.md`.
+
+## Tests and exit status
+
+```
+pip install -r requirements-dev.txt
+python -m pytest -q -m "not slow"   # offline suite, a few minutes; no radio, network or model download
+python -m pytest -q -m slow         # verify_b4 / verify_b5 spec checks
+```
+GitHub Actions runs both on every push to `main` and every pull request
+(`.github/workflows/ci.yml`). The apt tools above plus `libcodec2-dev` and `espeak-ng` let the
+batch 7-9 checks run; without them those tests are skipped, not passed.
+
+`stress/run_all.py` exits 1 if any selected test raised (`harness_error`), reported a non-zero
+failure count (`fails`, `roundtrip_fails`, `fuzz_unexpected_exceptions`, `raised`,
+`wrong_outcome`, `crashed`), could not reach a service (`error`, e.g. fldigi), or broke the
+ID-only rule (`end_to_end` invoking a decoder or storing message text). It exits 2 for an
+unknown test name. Accuracy and timing figures are reported, not gated. Each JSON gets
+`passed` and, on failure, `failure_reasons` (issue #14).
+
+`stress/verify_b4.py` ... `verify_b9.py` measure each generator's clean audio against the
+published spec and exit 1 if a check is outside its stated tolerance; every check, with its
+tolerance and source, is listed under `"checks"` in the result JSON. `$SIGINT_RESULTS_DIR`
+redirects their output (the tests use a temporary directory).
+
+## License and security
+
+MIT, see `LICENSE`. Report vulnerabilities privately as described in `SECURITY.md`.
 
 ## Test rig audio (stress harness only)
 

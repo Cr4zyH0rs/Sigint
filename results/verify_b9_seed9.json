@@ -46,40 +46,6 @@
   "median_period_s": 0.1,
   "expected": "1 pps: 100 ms, minute 500 ms; 10 pps: 20 ms, second 40 ms, minute 500 ms"
  },
- "arqe": [
-  {
-   "set": "288Bd/400Hz",
-   "shift_hz": 400,
-   "common_runs_ms": [
-    3.5,
-    7.0
-   ]
-  },
-  {
-   "set": "96Bd/170Hz",
-   "shift_hz": 170,
-   "common_runs_ms": [
-    10.4,
-    20.8
-   ]
-  },
-  {
-   "set": "288Bd/400Hz",
-   "shift_hz": 400,
-   "common_runs_ms": [
-    3.5,
-    7.0
-   ]
-  },
-  {
-   "set": "288Bd/400Hz",
-   "shift_hz": 400,
-   "common_runs_ms": [
-    3.5,
-    7.0
-   ]
-  }
- ],
  "cis_fsk": [
   {
    "set": "CIS-50-50 50Bd/85Hz",
@@ -117,25 +83,25 @@
  "xpa": {
   "tones_hz": [
    520.0,
-   600.0,
+   600.14,
    680.0,
    720.0,
    760.0,
-   800.0,
+   799.99,
    840.0,
    880.0,
    920.0,
    960.0,
-   1000.0,
+   999.93,
    1040.0,
    1080.0,
-   1120.0,
+   1119.98,
    1160.0,
-   1200.0,
+   1199.86,
    1280.0
   ],
   "n_tones": 17,
-  "symbol_ms": 100,
+  "symbol_ms": 100.0,
   "expected": "17 tones: 520,600,680,720,760-1120 (40 Hz),1160,1200,1280; 10 Bd"
  },
  "xpa2": {
@@ -156,7 +122,7 @@
    1234.375
   ],
   "n_tones": 14,
-  "spacing_hz": 15.625,
+  "spacing_hz": 15.624968265437019,
   "symbol_ms": 128.0,
   "expected": "16 tones 15.625 Hz apart from 1000 Hz, 7.8125 Bd"
  },
@@ -173,5 +139,349 @@
   ],
   "dial_offset_hz": -41.4,
   "expected": "6 tones 815-990 Hz (+-5 Hz, plus dial offset), 333 ms each (2.0 s), ~1.32 s pause"
- }
+ },
+ "checks": [
+  {
+   "name": "WWV minute marker ms",
+   "ok": true,
+   "measured": 800.0,
+   "expected": 800.0,
+   "tol": 5.0,
+   "ref": "https://www.nist.gov/pml/div688/grp40/wwv_format"
+  },
+  {
+   "name": "WWV marker Hz",
+   "ok": true,
+   "measured": 1000.0,
+   "expected": 1000.0,
+   "tol": 2.0,
+   "ref": "https://www.nist.gov/pml/div688/grp40/wwv_format"
+  },
+  {
+   "name": "WWV 43 ticks in seconds 1-44 (none on 29)",
+   "ok": true,
+   "measured": 43,
+   "expected": 43,
+   "ref": "https://www.nist.gov/pml/div688/grp40/wwv_format"
+  },
+  {
+   "name": "WWV tick ms (2.5 ms envelope smoothing)",
+   "ok": true,
+   "measured": 5.4,
+   "expected": 5.0,
+   "tol": 1.0,
+   "ref": "https://www.nist.gov/pml/div688/grp40/wwv_format"
+  },
+  {
+   "name": "WWV tick Hz",
+   "ok": true,
+   "measured": 1000.0,
+   "expected": 1000.0,
+   "tol": 5.0,
+   "ref": "https://www.nist.gov/pml/div688/grp40/wwv_format"
+  },
+  {
+   "name": "WWV ticks start on the second s",
+   "ok": true,
+   "measured": [
+    1.0,
+    2.0,
+    3.0
+   ],
+   "expected": [
+    1.0,
+    2.0,
+    3.0
+   ],
+   "tol": 0.002,
+   "ref": "https://www.nist.gov/pml/div688/grp40/wwv_format"
+  },
+  {
+   "name": "WWVH minute marker ms",
+   "ok": true,
+   "measured": 800.0,
+   "expected": 800.0,
+   "tol": 5.0,
+   "ref": "https://www.nist.gov/pml/div688/grp40/wwv_format"
+  },
+  {
+   "name": "WWVH marker Hz",
+   "ok": true,
+   "measured": 1200.0,
+   "expected": 1200.0,
+   "tol": 2.0,
+   "ref": "https://www.nist.gov/pml/div688/grp40/wwv_format"
+  },
+  {
+   "name": "WWVH 43 ticks in seconds 1-44 (none on 29)",
+   "ok": true,
+   "measured": 43,
+   "expected": 43,
+   "ref": "https://www.nist.gov/pml/div688/grp40/wwv_format"
+  },
+  {
+   "name": "WWVH tick ms (2.5 ms envelope smoothing)",
+   "ok": true,
+   "measured": 5.4,
+   "expected": 5.0,
+   "tol": 1.0,
+   "ref": "https://www.nist.gov/pml/div688/grp40/wwv_format"
+  },
+  {
+   "name": "WWVH tick Hz",
+   "ok": true,
+   "measured": 1200.0,
+   "expected": 1200.0,
+   "tol": 5.0,
+   "ref": "https://www.nist.gov/pml/div688/grp40/wwv_format"
+  },
+  {
+   "name": "WWVH ticks start on the second s",
+   "ok": true,
+   "measured": [
+    1.0,
+    2.0,
+    3.0
+   ],
+   "expected": [
+    1.0,
+    2.0,
+    3.0
+   ],
+   "tol": 0.002,
+   "ref": "https://www.nist.gov/pml/div688/grp40/wwv_format"
+  },
+  {
+   "name": "WWV minute 4 tone Hz",
+   "ok": true,
+   "measured": 500.0,
+   "expected": 500.0,
+   "tol": 2.0,
+   "ref": "https://www.nist.gov/pml/div688/grp40/wwv_format"
+  },
+  {
+   "name": "rwm 1pps period s",
+   "ok": true,
+   "measured": 1.0,
+   "expected": 1.0,
+   "tol": 0.005,
+   "ref": "https://www.sigidwiki.com/wiki/RWM , https://en.wikipedia.org/wiki/RWM"
+  },
+  {
+   "name": "rwm 1pps 100 ms pulses present (+-2 ms)",
+   "ok": true,
+   "measured": [
+    100,
+    101
+   ],
+   "expected": 100,
+   "ref": "https://www.sigidwiki.com/wiki/RWM , https://en.wikipedia.org/wiki/RWM"
+  },
+  {
+   "name": "rwm 10pps period s",
+   "ok": true,
+   "measured": 0.1,
+   "expected": 0.1,
+   "tol": 0.005,
+   "ref": "https://www.sigidwiki.com/wiki/RWM , https://en.wikipedia.org/wiki/RWM"
+  },
+  {
+   "name": "rwm 10pps 20 ms pulses present (+-2 ms)",
+   "ok": true,
+   "measured": [
+    21,
+    40,
+    41,
+    521
+   ],
+   "expected": 20,
+   "ref": "https://www.sigidwiki.com/wiki/RWM , https://en.wikipedia.org/wiki/RWM"
+  },
+  {
+   "name": "rwm 10pps 40 ms pulses present (+-2 ms)",
+   "ok": true,
+   "measured": [
+    21,
+    40,
+    41,
+    521
+   ],
+   "expected": 40,
+   "ref": "https://www.sigidwiki.com/wiki/RWM , https://en.wikipedia.org/wiki/RWM"
+  },
+  {
+   "name": "rwm 10pps minute pulse ms",
+   "ok": true,
+   "measured": 521.0,
+   "expected": [
+    498,
+    525
+   ],
+   "ref": "https://www.sigidwiki.com/wiki/RWM , https://en.wikipedia.org/wiki/RWM"
+  },
+  {
+   "name": "arqe 288Bd/400Hz shift Hz",
+   "ok": true,
+   "measured": 399.8936756379155,
+   "expected": 400.0,
+   "tol": 5.0,
+   "ref": "https://www.sigidwiki.com/wiki/ARQ-E(E3)"
+  },
+  {
+   "name": "arqe 288Bd/400Hz bit length among common runs",
+   "ok": true,
+   "measured": [
+    3.5,
+    7.0
+   ],
+   "expected": 3.47,
+   "ref": "https://www.sigidwiki.com/wiki/ARQ-E(E3)"
+  },
+  {
+   "name": "cis_fsk CIS-36-50 36Bd/85Hz shift Hz",
+   "ok": true,
+   "measured": 84.99863018637643,
+   "expected": 85.0,
+   "tol": 5.0,
+   "ref": "https://www.sigidwiki.com/wiki/CIS-36-50 , https://www.sigidwiki.com/wiki/CIS-50-50"
+  },
+  {
+   "name": "cis_fsk CIS-36-50 36Bd/85Hz bit length among common runs",
+   "ok": true,
+   "measured": [
+    20.0,
+    27.8
+   ],
+   "expected": 27.78,
+   "ref": "https://www.sigidwiki.com/wiki/CIS-36-50 , https://www.sigidwiki.com/wiki/CIS-50-50"
+  },
+  {
+   "name": "xpa 17-tone set Hz",
+   "ok": true,
+   "measured": [
+    519.9968319929221,
+    600.1393144526053,
+    679.997858297323,
+    720.0002316560744,
+    760.0009702828638,
+    799.9919360917831,
+    840.0002642993803,
+    879.999988847628,
+    920.0000096319854,
+    959.9993946440144,
+    999.9331797133632,
+    1040.0017324247224,
+    1079.9997373361093,
+    1119.9848379257405,
+    1160.0001045449876,
+    1199.8592248856025,
+    1279.9988055709887
+   ],
+   "expected": [
+    520.0,
+    600.0,
+    680.0,
+    720.0,
+    760.0,
+    800.0,
+    840.0,
+    880.0,
+    920.0,
+    960.0,
+    1000.0,
+    1040.0,
+    1080.0,
+    1120.0,
+    1160.0,
+    1200.0,
+    1280.0
+   ],
+   "tol": 1.0,
+   "ref": "https://priyom.org/number-stations/digital/xpa/protocol"
+  },
+  {
+   "name": "xpa symbol ms (10 Bd)",
+   "ok": true,
+   "measured": 100.0,
+   "expected": 100.0,
+   "tol": 1.0,
+   "ref": "https://priyom.org/number-stations/digital/xpa/protocol"
+  },
+  {
+   "name": "xpa2 every tone on the 15.625 Hz grid from 1000 Hz, slots 0-15",
+   "ok": true,
+   "measured": [
+    0.0,
+    2.0,
+    3.0,
+    5.0,
+    6.0,
+    7.0,
+    8.0,
+    9.0,
+    10.0,
+    11.0,
+    12.0,
+    13.0,
+    14.0,
+    15.0
+   ],
+   "expected": "integers 0..15",
+   "ref": "https://priyom.org/number-stations/digital/xpa2/protocol"
+  },
+  {
+   "name": "xpa2 14 of 16 slots used (sigidwiki: 14 tones)",
+   "ok": true,
+   "measured": 14,
+   "expected": 14,
+   "ref": "https://www.sigidwiki.com/wiki/CIS_MFSK-16_XPA2"
+  },
+  {
+   "name": "xpa2 symbol ms (7.8125 Bd)",
+   "ok": true,
+   "measured": 128.0,
+   "expected": 128.0,
+   "tol": 1.0,
+   "ref": "https://priyom.org/number-stations/digital/xpa2/protocol"
+  },
+  {
+   "name": "mazielka call s (6 x 333 ms)",
+   "ok": true,
+   "measured": 2.0,
+   "expected": 2.0,
+   "tol": 0.03,
+   "ref": "https://priyom.org/diplomatic-stations/russia/x06"
+  },
+  {
+   "name": "mazielka pause s",
+   "ok": true,
+   "measured": 1.32,
+   "expected": 1.32,
+   "tol": 0.03,
+   "ref": "https://priyom.org/diplomatic-stations/russia/x06"
+  },
+  {
+   "name": "mazielka tones Hz minus dial offset",
+   "ok": true,
+   "measured": [
+    814.4,
+    844.4,
+    871.4,
+    912.4,
+    946.4,
+    988.4
+   ],
+   "expected": [
+    815.0,
+    845.0,
+    875.0,
+    910.0,
+    950.0,
+    990.0
+   ],
+   "tol": 6.0,
+   "ref": "https://priyom.org/diplomatic-stations/russia/x06"
+  }
+ ],
+ "all_ok": true
 }

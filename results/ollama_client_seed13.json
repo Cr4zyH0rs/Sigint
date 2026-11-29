@@ -1,0 +1,23 @@
+{
+ "runs": 100,
+ "raised": 0,
+ "wrong_outcome": 0,
+ "outcomes": {
+  "LLM unavailable (bad JSON shape)": 5,
+  "down": 12,
+  "ok": 73,
+  "LLM unavailable (empty response)": 1,
+  "LLM unavailable (ChunkedEncodingError)": 2,
+  "LLM unavailable (timeout)": 2,
+  "LLM unavailable (HTTP 404)": 2,
+  "LLM unavailable (HTTP 500)": 3
+ },
+ "call_time": {
+  "mean": 0.269807092749993,
+  "p50": 0.0547463214999766,
+  "p95": 1.1572764072000497,
+  "max": 2.1569456189999983
+ },
+ "mocked": "Ollama server is a local mock implementing POST /api/generate",
+ "wall_s": 27.5
+}
