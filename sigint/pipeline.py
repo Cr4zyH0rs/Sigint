@@ -61,6 +61,8 @@ class Pipeline:
         # FT8 decoding is cheap (~1-2 s) and the classifier can miss weak FT8
         # under another label, so by default jt9 runs on every window.
         self.always_try_ft8 = always_try_ft8
+        self._last = None      # start time of the newest window handled by poll_once
+        self.skipped = {}      # reason -> count of windows that could not be read
 
     def _explain(self, wid, prompt, res):
         try:
@@ -185,30 +187,61 @@ class Pipeline:
         res.timings["total"] = time.perf_counter() - t0
         return res
 
+    # A window is retried on later polls until this many seconds after its end, so a late
+    # audio callback (block length + device latency) never drops it (issue #5).
+    RETRY_S = 5.0
+
+    def poll_once(self, capture, now: float) -> list:
+        """Slice and process every window that is due at time `now`.
+
+        `_last` only advances past a window once it was processed or definitely cannot be
+        read: overwritten, before capture start, or still missing RETRY_S after its end.
+        Returns the WindowResults produced in this call.
+        """
+        out = []
+        for t in slicer.next_boundaries(self._last, now):
+            x, why = slicer.slice_window_status(capture, t)
+            if x is None:
+                if why in ("pending", "no_audio") and now < t + slicer.PERIOD + self.RETRY_S:
+                    break  # not fully captured yet: try again on the next poll
+                self.skipped[why] = self.skipped.get(why, 0) + 1
+                log.warning("window %s skipped: %s", t, _SKIP_TEXT.get(why, why))
+                self._last = t
+                continue
+            self._last = t
+            r = self.process(x, t)
+            log.info("%s %s conf=%.2f f=%s bw=%s", t, r.label, r.confidence,
+                     r.freq_hz, r.bw_hz)
+            out.append(r)
+        return out
+
     def run_live(self, capture, poll=0.5):
         self.llm_pool = JobQueue("llm", maxsize=4, max_age=30.0)
         if self.label_mode and self.fldigi is not None:
             self.fldigi_jobs = JobQueue("fldigi", maxsize=1, max_age=30.0)
         capture.start()
-        last = None
+        # first candidate = the window in progress at start-up; it began before capture, so
+        # it is skipped once as "before_start" instead of being zero-padded (issue #5)
+        self._last = slicer.period_start(time.time()) - slicer.PERIOD
         try:
             while True:
-                now = time.time()
-                for t in slicer.next_boundaries(last, now):
-                    x = slicer.slice_window(capture, t)
-                    last = t
-                    if x is None:
-                        log.warning("window %s not in buffer (overflow or startup)", t)
-                        continue
-                    r = self.process(x, t)
-                    log.info("%s %s conf=%.2f f=%s bw=%s", t, r.label, r.confidence,
-                             r.freq_hz, r.bw_hz)
+                self.poll_once(capture, time.time())
                 time.sleep(poll)
         finally:
             capture.stop()
             if self.fldigi_jobs is not None:
                 self.fldigi_jobs.shutdown()
             self.llm_pool.shutdown()
+
+
+_SKIP_TEXT = {
+    "before_start": "began before capture started",
+    "overwritten": "already overwritten in the ring buffer (processing fell behind)",
+    "pending": f"audio still missing {Pipeline.RETRY_S:.0f} s after the window end "
+               "(input overflow or a stalled device)",
+    "no_audio": "no audio callback yet",
+    "invalid": "window longer than the ring buffer",
+}
 
 
 def main():

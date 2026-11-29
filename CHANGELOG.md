@@ -12,6 +12,18 @@ Format based on https://keepachangelog.com/en/1.1.0/ .
   99.0% (98.98%) at >= 0 dB; wrong labels unchanged at 636; YSF 78.1 -> 93.8%, DMR 85.9 -> 93.0%
   at >= -10 dB. (0.13.5-0.13.15 are reserved for the open GitHub issue fixes.)
 
+## [0.13.5] - 2026-11-29
+### Fixed
+- Live loop no longer drops windows whose last audio block arrives after the poll (issue #5):
+  a window is retried until 5 s after its end instead of being marked done first. Fake-clock
+  simulation, 60 min: main dropped 2.1 / 5.5 / 11.8 % of windows for callbacks 10 / 30 / 60 ms
+  after a block boundary; now 0 %. Skips are logged with the real reason and counted.
+- The start-up window that began before capture is skipped instead of being classified with
+  unwritten zeros (88 % zeros in the simulation). RingBuffer.read_abs rejects start < 0,
+  n < 0 and starts older than the ring.
+- Block time anchor uses PortAudio's ADC timestamp when the host API gives one, else block
+  length plus the stream's input latency. tests/test_issue5_live_loop.py.
+
 ## [0.13.4] - 2026-11-29
 ### Added
 - Frame-sync signature check for digital voice on FM (sigint/signature.py dv_sync_score;
@@ -142,6 +154,7 @@ Format based on https://keepachangelog.com/en/1.1.0/ .
   checks in `stress/verify_b7.py`); 43 classes, `data/resnet18_modes_b7_10.pt` (replaces
   `resnet18_modes_b6_10.pt`). 98.6% at SNR >= -10 dB; new modes 98.5-100%.
   See `docs/batch7_results.md`.
+
 ## [0.6.1] - 2026-11-22
 ### Added
 - `stress/sigidwiki_monitor.py`: monthly check of sigidwiki's `[[Category:Signal]]` pages
@@ -188,3 +201,4 @@ Format based on https://keepachangelog.com/en/1.1.0/ .
 - ID-only pipeline (capture, 15 s slicer, ResNet-18, occupancy, SQLite, Ollama explainer) with
   FT8, CW, RTTY, PSK31, SSB and noise; IC-7300 receivable-signal list
   `docs/ic7300_sigidwiki_signals.md`.
+
