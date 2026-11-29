@@ -45,6 +45,15 @@ log = logging.getLogger("sigint")
 #   at SNR >= -10 dB it rejects 29 of 50 wrong windows and 15 of 2,691 correct ones (0.6 %), and
 #   raises correctness among kept windows from 98.18 % to 99.22 %.
 MIN_DBFS = -90.0
+# Issue #8, measured on the shipped 76-class model through the full live path
+# (stress/production_check.py, results/production_check_b15.json, 3,800 windows, SNR -20..+15 dB):
+# - ACF second opinion (sigint/acf.py): 0 windows fixed, 2 broken. Off by default; the code
+#   stays for stress/run_all.py's acf_check.
+# - band plan (sigint/bandplan.py): 1 fixed, 0 broken; legitimate off-plan signals lost 0 of 112.
+#   Kept: it is a soft prior that only matters for FT8/JS8/WSPR/JT9/FST4 look-alikes.
+# - confidence gate on the classifier's own probability, not on the probability a check rewrote:
+#   3 more windows right at SNR >= -10 dB (95.90 % vs 95.72 %), wrong labels the same (40 vs 42).
+USE_ACF = False
 MIN_CONF = 0.7
 SILENCE = "silence"
 UNKNOWN = "unknown"
@@ -68,15 +77,20 @@ class WindowResult:
     explanation: str = ""
     timings: dict = field(default_factory=dict)
     errors: list = field(default_factory=list)
+    clf_label: str | None = None        # the classifier's own pick, before any check (issue #8)
+    clf_confidence: float | None = None
+    steps: list = field(default_factory=list)   # e.g. ["bandplan:ft8->js8"]
 
 
 class Pipeline:
     def __init__(self, classifier, db: Log, explainer: Explainer | None = None,
                  whisper=None, fldigi=None, min_conf=MIN_CONF, always_try_ft8=True,
-                 label_mode=False, dial_hz=None, min_dbfs=MIN_DBFS):
+                 label_mode=False, dial_hz=None, min_dbfs=MIN_DBFS, cat=None, use_acf=USE_ACF):
         self.clf, self.db, self.explainer = classifier, db, explainer
         self.label_mode = label_mode  # False = ID-only (default)
         self.dial_hz = dial_hz
+        self.cat = cat          # sigint.cat.Rigctld: dial and mode read per window (issue #8)
+        self.use_acf = use_acf
         self.llm_pool = None  # set to a ThreadPoolExecutor in live mode
         self.whisper, self.fldigi = whisper, fldigi
         self.min_conf = min_conf
@@ -131,9 +145,14 @@ class Pipeline:
         log.debug("window %s silence (%.1f dBFS, id %s)", utc_start, level, wid)
         return res
 
-    def process(self, x12k: np.ndarray, utc_start: float, dial_hz: float | None = None) -> WindowResult:
+    def process(self, x12k: np.ndarray, utc_start: float, dial_hz: float | None = None,
+                rig_mode: str | None = None) -> WindowResult:
+        from .cat import sideband
         t0 = time.perf_counter()
         dial = dial_hz if dial_hz is not None else self.dial_hz
+        dial_source = "cat" if dial_hz is not None and rig_mode is not None else ("cli" if dial is not None else None)
+        # --dial-hz alone assumes USB, as the setup guide uses USB-D; CAT gives the real mode
+        side = sideband(rig_mode) if rig_mode is not None else 1
         level = window_dbfs(x12k)
         if level < self.min_dbfs:
             # nothing from the receiver: the classifier would still name a class with high
@@ -143,25 +162,34 @@ class Pipeline:
         t1 = time.perf_counter()
         label, conf, probs = self.clf.predict(spec)
         t2 = time.perf_counter()
-        res = WindowResult(utc_start, label, conf)
+        res = WindowResult(utc_start, label, conf, clf_label=label, clf_confidence=conf)
         measured_for = label
+
+        def step(name, new):
+            if new != res.label:
+                res.steps.append(f"{name}:{res.label}->{new}")
         if label != "noise":
             res.freq_hz, res.bw_hz, res.snr_db = features.occupancy_for(label, x12k)
         if dial is not None and res.freq_hz is not None:
             # RF tie-breaker: FT8 vs JS8, JT9 vs WSPR vs FST4 (see bandplan.py)
-            label, conf, probs = bandplan.reweight(probs, self._classes(probs), dial, res.freq_hz)
+            label, conf, probs = bandplan.reweight(probs, self._classes(probs), dial, res.freq_hz, side)
+            step("bandplan", label)
             res.label, res.confidence = label, conf
-        if label in acf.WIDE_MIL:
+        if self.use_acf and label in acf.WIDE_MIL:
             # periodicity second opinion for look-alike military modems (sigint/acf.py)
             label, conf, probs, _ = acf.reweight(label, probs, self._classes(probs), x12k, res.freq_hz)
+            step("acf", label)
             res.label, res.confidence = label, conf
         if label in signature.CHECKED:
             # WWV / DTMF / HamDRM / STANAG 4539 only when their published signature is present;
             # otherwise "unknown" (sigint/signature.py)
             label, conf, probs, _ = signature.reweight(label, probs, self._classes(probs), x12k)
+            step("signature", label)
             res.label, res.confidence = label, conf
-        if conf < self.min_conf and label != UNKNOWN:
-            # closed-set softmax always names a class; below MIN_CONF say so (issue #4)
+        if res.clf_confidence < self.min_conf and label != UNKNOWN:
+            # closed-set softmax always names a class; below MIN_CONF say so (issue #4). The gate
+            # reads the classifier's own confidence: a check that passed keeps its label (issue #8)
+            step("confidence", UNKNOWN)
             label = UNKNOWN
             res.label = label
         if label == UNKNOWN:
@@ -180,7 +208,8 @@ class Pipeline:
             res.decodes = self.route(label, x12k, res)
         t3 = time.perf_counter()
         wid = self.db.log_window(utc_start, label, conf, probs, res.decodes, res.freq_hz,
-                                 res.bw_hz, res.snr_db, dial)
+                                 res.bw_hz, res.snr_db, dial, res.clf_label, res.clf_confidence,
+                                 res.steps, dial_source, rig_mode)
         res.timings["db"] = time.perf_counter() - t3
         if self.explainer is not None:
             iso = dt.datetime.fromtimestamp(utc_start, dt.timezone.utc).isoformat()
@@ -220,7 +249,11 @@ class Pipeline:
                 continue
             self._last = t
             try:
-                r = self.process(x, t)
+                if self.cat is not None:   # live dial and mode per window (issue #8)
+                    dial, mode = self.cat.read()
+                    r = self.process(x, t, dial, mode) if dial is not None else self.process(x, t)
+                else:
+                    r = self.process(x, t)
             except Exception as e:  # one bad window must not stop capture (issue #6)
                 self._window_failed(t, e)
                 continue
@@ -358,7 +391,10 @@ def main():
     ap.add_argument("--whisper", default="base.en")
     ap.add_argument("--label-mode", action="store_true",
                     help="opt-in: also run content decoders to label training data")
-    ap.add_argument("--dial-hz", type=float, help="rig dial frequency, stored with each window")
+    ap.add_argument("--dial-hz", type=float, help="fixed rig dial frequency (USB assumed), stored "
+                    "with each window; --rigctld reads it live instead")
+    ap.add_argument("--rigctld", metavar="HOST:PORT",
+                    help="read dial frequency and mode per window from Hamlib rigctld (sigint/cat.py)")
     ap.add_argument("--min-conf", type=float, default=MIN_CONF,
                     help=f"below this top-class probability log 'unknown' (default {MIN_CONF})")
     ap.add_argument("--min-dbfs", type=float, default=MIN_DBFS,
@@ -367,6 +403,11 @@ def main():
     logging.basicConfig(level=logging.INFO)
     from .model import Classifier
     from .fldigi_client import FldigiClient
+    cat = None
+    if a.rigctld:
+        from .cat import Rigctld
+        host, _, port = a.rigctld.rpartition(":")
+        cat = Rigctld(host or "localhost", int(port or 4532))
     whisper = fl = None
     if a.label_mode:
         fl = FldigiClient()
@@ -378,7 +419,7 @@ def main():
     p = Pipeline(Classifier(a.model), Log(a.db),
                  None if a.no_llm else Explainer(a.ollama_model), whisper, fl,
                  label_mode=a.label_mode, dial_hz=a.dial_hz, min_conf=a.min_conf,
-                 min_dbfs=a.min_dbfs)
+                 min_dbfs=a.min_dbfs, cat=cat)
     if a.wav:
         utc = (dt.datetime.fromisoformat(a.wav_utc.replace("Z", "+00:00")).timestamp()
                if a.wav_utc else None)

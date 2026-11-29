@@ -12,6 +12,28 @@ Format based on https://keepachangelog.com/en/1.1.0/ .
   99.0% (98.98%) at >= 0 dB; wrong labels unchanged at 636; YSF 78.1 -> 93.8%, DMR 85.9 -> 93.0%
   at >= -10 dB. (0.13.5-0.13.15 are reserved for the open GitHub issue fixes.)
 
+## [0.13.14] - 2026-11-29
+### Added
+- Live dial frequency and mode over CAT (issue #8): `--rigctld HOST:PORT` reads Hamlib rigctld's
+  `f` and `m` per window (sigint/cat.py). A failed read logs that window without a dial. LSB
+  modes use RF = dial - offset; AM/FM skip the band plan. New columns `dial_source` and
+  `rig_mode`; older databases are migrated in place (sigint/db.py).
+- Per-step provenance: `windows.clf_label`, `clf_confidence` (the classifier's own pick) and
+  `steps` (e.g. `["bandplan:ft8->js8"]`) next to the final label and confidence.
+- stress/production_check.py: every post-classifier step alone and together on the same windows,
+  with off-plan false negatives for the band plan (docs/production_path_results.md,
+  results/production_check_b15.json).
+- FT8 5.357 MHz in the band plan (WSJT-X default frequency list).
+### Changed
+- ACF second opinion off in the live path (`pipeline.USE_ACF = False`): 0 fixed, 2 broken on the
+  76-class model.
+- The confidence gate reads the classifier's own confidence, so a passed signature check is not
+  turned into "unknown": 95.72 % -> 95.90 % at SNR >= -10 dB counting "unknown" as wrong, wrong
+  class names 42 -> 40. The band plan stays (1 fixed, 0 broken, 0 of 112 legitimate off-plan
+  windows lost).
+- docs: the Olivia/Contestia and MFSK/THOR trial decodes behind 98.7 % are marked test-only.
+  tests/test_issue8_production_path.py.
+
 ## [0.13.13] - 2026-11-29
 ### Fixed
 - Wide-mode occupancy no longer reports the receiver passband as a signal (issue #9). The global

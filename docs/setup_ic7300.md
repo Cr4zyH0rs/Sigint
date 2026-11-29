@@ -61,7 +61,16 @@ This lists every audio device ([sounddevice docs](https://python-sounddevice.rea
 python -m sigint.pipeline --model data/resnet18_modes_b15_10.pt --device "USB Audio CODEC" --dial-hz 14074000 --no-llm --db sigint.sqlite
 ```
 - Every 15 s on the UTC boundary, it logs one window: the mode label, confidence, audio offset (Hz), bandwidth and rough SNR.
-- `--dial-hz` is the rig's dial frequency. It helps tell FT8 from JS8, and JT9 from WSPR and FST4 (`sigint/bandplan.py`). Change it when you change band.
+- `--dial-hz` is the rig's dial frequency. It helps tell FT8 from JS8, and JT9 from WSPR and FST4 (`sigint/bandplan.py`). Change it when you change band. It assumes USB.
+- Better: let the pipeline read the dial and mode from the rig every window over CAT, through
+  Hamlib's `rigctld` ([rigctld(1)](https://hamlib.sourceforge.net/html/rigctld.1.html); IC-7300 is
+  Hamlib model 3073, `rigctl -l` lists them):
+  ```
+  rigctld -m 3073 -r /dev/ttyUSB0 -s 115200 &
+  python -m sigint.pipeline --model data/resnet18_modes_b15_10.pt --device "USB Audio CODEC" --rigctld localhost:4532 --no-llm --db sigint.sqlite
+  ```
+  On LSB the RF frequency is dial minus audio offset; on AM and FM the band-plan step is skipped.
+  If a read fails, that window is logged without a dial frequency (`sigint/cat.py`).
 - `--no-llm` skips the explanation. To get short plain-English notes instead, install [Ollama](https://ollama.com) and run `ollama pull llama3.2:3b`. Then leave out `--no-llm`. The pipeline calls Ollama at `http://localhost:11434`.
 - To test without the rig: `python -m sigint.pipeline --model data/resnet18_modes_b15_10.pt --no-llm --wav file.wav`.
 
@@ -71,6 +80,9 @@ Results go to the SQLite file `sigint.sqlite`, table `windows`:
 - `utc_start`, `label`, `confidence`
 - `freq_hz`: the audio offset. Add `dial_hz` to get the RF frequency.
 - `bw_hz`, `snr_db`, `dial_hz`
+- `dial_source` (`cat`, `cli` or empty) and `rig_mode` (from CAT)
+- `clf_label`, `clf_confidence`: the classifier's own pick, before any check, and `steps`: the
+  checks that changed the label, e.g. `["bandplan:ft8->js8"]` or `["confidence:psk31->unknown"]`
 
 The `decodes` table stays empty in ID-only mode. Example query:
 ```
@@ -86,6 +98,11 @@ sqlite3 sigint.sqlite "select datetime(utc_start,'unixepoch'), label, round(conf
 - About 99% correct at 0 dB SNR and up.
 - About 98% correct at −10 dB and up.
 - Below −10 dB, many windows are wrong.
+- Those figures are for the classifier with signature checks. The whole live path (band plan,
+  signature checks, confidence gate) was measured separately: 95.9% right at −10 dB and up when
+  "unknown" counts as wrong, with 1.5% wrong labels (`docs/production_path_results.md`).
+- The Olivia/Contestia and MFSK/THOR fldigi trial decodes behind the earlier 98.7% figure
+  (`docs/accuracy_push_results.md`) are not part of the live path.
 - "unknown" means the model's pick failed its signature check (`sigint/signature.py`), or its
   confidence was below 0.7 (`--min-conf`, `sigint/pipeline.py`).
 - "silence" means the window was below -90 dBFS (`--min-dbfs`): no audio from the rig. Check the
