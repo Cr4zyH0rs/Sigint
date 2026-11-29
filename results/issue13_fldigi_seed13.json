@@ -1,0 +1,24 @@
+{
+ "fldigi": "4.2.03",
+ "seed": 13,
+ "psk31": {
+  "n": 100,
+  "mean_cer": 0.01965000500875114,
+  "usable_cer_le_10pct": 0.96,
+  "usable_cer_le_10pct_snr_ge_0": 1.0,
+  "n_snr_ge_0": 59,
+  "previous_window_text_found": 0,
+  "carrier_err_hz_median": 3.0409241499727386,
+  "secs_per_window": 16.841574406270006
+ },
+ "rtty": {
+  "n": 100,
+  "mean_cer": 0.16415548787298012,
+  "usable_cer_le_10pct": 0.71,
+  "usable_cer_le_10pct_snr_ge_0": 0.9347826086956522,
+  "n_snr_ge_0": 46,
+  "previous_window_text_found": 0,
+  "carrier_err_hz_median": 2.0427787586586987,
+  "secs_per_window": 16.841149441019976
+ }
+}

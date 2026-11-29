@@ -26,6 +26,7 @@ from . import acf, bandplan, decoders, features, signature, slicer
 from .synth import CLASSES
 from .db import Log
 from .explain import Explainer, build_prompt, build_prompt_id
+from .jobs import JobQueue
 
 log = logging.getLogger("sigint")
 
@@ -47,24 +48,82 @@ class WindowResult:
 class Pipeline:
     def __init__(self, classifier, db: Log, explainer: Explainer | None = None,
                  whisper=None, fldigi=None, min_conf=0.5, always_try_ft8=True,
-                 label_mode=False, dial_hz=None):
+                 label_mode=False, dial_hz=None, fldigi_sink="radio"):
         self.clf, self.db, self.explainer = classifier, db, explainer
         self.label_mode = label_mode  # False = ID-only (default)
         self.dial_hz = dial_hz
-        self.llm_pool = None  # set to a ThreadPoolExecutor in live mode
+        # Live mode only (issue #13): bounded queues, oldest/stale jobs dropped (sigint/jobs.py).
+        self.llm_pool = None      # JobQueue for LLM explanations
+        self.fldigi_jobs = None   # JobQueue for label-mode fldigi playback (15 s per window)
         self.whisper, self.fldigi = whisper, fldigi
+        self.fldigi_sink = fldigi_sink  # PulseAudio sink whose monitor fldigi captures from
         self.min_conf = min_conf
         # FT8 decoding is cheap (~1-2 s) and the classifier can miss weak FT8
         # under another label, so by default jt9 runs on every window.
         self.always_try_ft8 = always_try_ft8
 
     def _explain(self, wid, prompt, res):
-        ok, text = self.explainer.explain(prompt)
+        try:
+            ok, text = self.explainer.explain(prompt)
+        except Exception as e:  # explain() should not raise; never lose the row if it does
+            log.exception("explainer raised")
+            ok, text = False, f"LLM unavailable ({type(e).__name__})"
         res.explanation = text
         self.db.log_explanation(wid, self.explainer.model, text, ok)
 
+    def _skip_explain(self, wid, res, reason):
+        """A dropped LLM job still gets an explanation row saying why (issue #13)."""
+        res.explanation = f"LLM skipped ({reason})"
+        try:
+            self.db.log_explanation(wid, self.explainer.model, res.explanation, False)
+        except Exception:
+            log.exception("could not log skipped explanation")
+
+    def _prompt(self, label, conf, res):
+        iso = dt.datetime.fromtimestamp(res.utc_start, dt.timezone.utc).isoformat()
+        return (build_prompt(iso, label, conf, res.decodes) if self.label_mode else
+                build_prompt_id(iso, label, conf, res.freq_hz, res.bw_hz, res.snr_db))
+
+    def _submit_explain(self, wid, label, conf, res):
+        prompt = self._prompt(label, conf, res)
+        if self.llm_pool is not None:
+            # live mode: never block the capture loop on the LLM. The queue is bounded and
+            # drops oldest / stale jobs, and explain() has a total deadline (issue #13).
+            self.llm_pool.submit(self._explain, wid, prompt, res,
+                                 on_drop=lambda why: self._skip_explain(wid, res, why))
+        else:
+            t4 = time.perf_counter()
+            self._explain(wid, prompt, res)
+            res.timings["llm"] = time.perf_counter() - t4
+
+    def _fldigi_decode(self, label, x12k, res):
+        t = time.perf_counter()
+        decs = decoders.decode_fldigi(self.fldigi, label, x12k, sink=self.fldigi_sink)
+        res.timings["fldigi"] = time.perf_counter() - t
+        return decs
+
+    def _fldigi_job(self, wid, label, conf, x12k, res):
+        """Live label mode: play the window into fldigi off the capture loop, then store its
+        decodes and only then ask for the explanation, so the prompt includes them."""
+        try:
+            decs = self._fldigi_decode(label, x12k, res)
+            res.decodes += decs
+            self.db.add_decodes(wid, decs)
+        except Exception as e:
+            res.errors.append(f"{label}: {type(e).__name__}: {e}")
+            log.exception("fldigi decoder failed")
+        if self.explainer is not None:
+            self._submit_explain(wid, label, conf, res)
+
+    def _fldigi_dropped(self, wid, label, conf, res, why):
+        res.errors.append(f"{label}: fldigi skipped ({why})")
+        if self.explainer is not None:
+            self._submit_explain(wid, label, conf, res)
+
     def route(self, label, x12k, res: WindowResult):
+        """Run the label-mode decoders. Returns (decodes, fldigi_deferred)."""
         decs = []
+        deferred = False
         try:
             if label == "ft8" or self.always_try_ft8:
                 t = time.perf_counter()
@@ -75,14 +134,14 @@ class Pipeline:
                 decs += self.whisper.decode(x12k)
                 res.timings["whisper"] = time.perf_counter() - t
             if label in ("rtty", "psk31") and self.fldigi is not None:
-                t = time.perf_counter()
-                self.fldigi.tune(label)
-                decs += decoders.decode_fldigi(self.fldigi, label)
-                res.timings["fldigi"] = time.perf_counter() - t
+                if self.fldigi_jobs is not None:
+                    deferred = True   # live: playback takes 15 s, done in _fldigi_job
+                else:
+                    decs += self._fldigi_decode(label, x12k, res)
         except Exception as e:  # one bad decoder must not kill the loop
             res.errors.append(f"{label}: {type(e).__name__}: {e}")
             log.exception("decoder failed")
-        return decs
+        return decs, deferred
 
     def process(self, x12k: np.ndarray, utc_start: float, dial_hz: float | None = None) -> WindowResult:
         t0 = time.perf_counter()
@@ -109,30 +168,27 @@ class Pipeline:
             res.label, res.confidence = label, conf
         t25 = time.perf_counter()
         res.timings.update(spectrogram=t1 - t0, classify=t2 - t1, occupancy=t25 - t2)
+        deferred = False
         if self.label_mode:
-            res.decodes = self.route(label if conf >= self.min_conf else "unknown", x12k, res)
+            res.decodes, deferred = self.route(label if conf >= self.min_conf else "unknown",
+                                               x12k, res)
         t3 = time.perf_counter()
         wid = self.db.log_window(utc_start, label, conf, probs, res.decodes, res.freq_hz,
                                  res.bw_hz, res.snr_db, dial)
         res.timings["db"] = time.perf_counter() - t3
-        if self.explainer is not None:
-            iso = dt.datetime.fromtimestamp(utc_start, dt.timezone.utc).isoformat()
-            prompt = (build_prompt(iso, label, conf, res.decodes) if self.label_mode else
-                      build_prompt_id(iso, label, conf, res.freq_hz, res.bw_hz, res.snr_db))
-            if self.llm_pool is not None:
-                # live mode: never block the capture loop on the LLM (a down server with
-                # timeout=60 s and 2 retries would otherwise stall it ~3 minutes)
-                self.llm_pool.submit(self._explain, wid, prompt, res)
-            else:
-                t4 = time.perf_counter()
-                self._explain(wid, prompt, res)
-                res.timings["llm"] = time.perf_counter() - t4
+        if deferred:
+            self.fldigi_jobs.submit(self._fldigi_job, wid, label, conf, x12k, res,
+                                    on_drop=lambda why: self._fldigi_dropped(wid, label, conf,
+                                                                             res, why))
+        elif self.explainer is not None:
+            self._submit_explain(wid, label, conf, res)
         res.timings["total"] = time.perf_counter() - t0
         return res
 
     def run_live(self, capture, poll=0.5):
-        from concurrent.futures import ThreadPoolExecutor
-        self.llm_pool = ThreadPoolExecutor(max_workers=1)
+        self.llm_pool = JobQueue("llm", maxsize=4, max_age=30.0)
+        if self.label_mode and self.fldigi is not None:
+            self.fldigi_jobs = JobQueue("fldigi", maxsize=1, max_age=30.0)
         capture.start()
         last = None
         try:
@@ -150,7 +206,9 @@ class Pipeline:
                 time.sleep(poll)
         finally:
             capture.stop()
-            self.llm_pool.shutdown(wait=False, cancel_futures=True)
+            if self.fldigi_jobs is not None:
+                self.fldigi_jobs.shutdown()
+            self.llm_pool.shutdown()
 
 
 def main():
@@ -166,6 +224,11 @@ def main():
     ap.add_argument("--label-mode", action="store_true",
                     help="opt-in: also run content decoders to label training data")
     ap.add_argument("--dial-hz", type=float, help="rig dial frequency, stored with each window")
+    ap.add_argument("--fldigi-sink", default="radio",
+                    help="label mode: PulseAudio sink the window is played into; set fldigi's "
+                         "audio capture to this sink's monitor")
+    ap.add_argument("--llm-deadline", type=float, default=45.0,
+                    help="seconds for all Ollama attempts of one window together")
     a = ap.parse_args()
     logging.basicConfig(level=logging.INFO)
     from .model import Classifier
@@ -179,8 +242,9 @@ def main():
         except Exception as e:
             log.warning("whisper unavailable: %s", e)
     p = Pipeline(Classifier(a.model), Log(a.db),
-                 None if a.no_llm else Explainer(a.ollama_model), whisper, fl,
-                 label_mode=a.label_mode, dial_hz=a.dial_hz)
+                 None if a.no_llm else Explainer(a.ollama_model, deadline=a.llm_deadline),
+                 whisper, fl, label_mode=a.label_mode, dial_hz=a.dial_hz,
+                 fldigi_sink=a.fldigi_sink)
     if a.wav:
         for f in a.wav:
             x, fs = sf.read(f, dtype="float32")

@@ -62,7 +62,8 @@ python -m sigint.pipeline --model data/resnet18_modes_b15_10.pt --device "USB Au
 ```
 - Every 15 s on the UTC boundary, it logs one window: the mode label, confidence, audio offset (Hz), bandwidth and rough SNR.
 - `--dial-hz` is the rig's dial frequency. It helps tell FT8 from JS8, and JT9 from WSPR and FST4 (`sigint/bandplan.py`). Change it when you change band.
-- `--no-llm` skips the explanation. To get short plain-English notes instead, install [Ollama](https://ollama.com) and run `ollama pull llama3.2:3b`. Then leave out `--no-llm`. The pipeline calls Ollama at `http://localhost:11434`.
+- `--no-llm` skips the explanation. To get short plain-English notes instead, install [Ollama](https://ollama.com) and run `ollama pull llama3.2:3b`. Then leave out `--no-llm`. The pipeline calls Ollama at `http://localhost:11434`. If Ollama is slow or down, each window waits at most `--llm-deadline` seconds (default 45) and the explanation row says `LLM unavailable (...)`; when explanations fall behind, older ones are skipped and logged as `LLM skipped (queue full)` or `LLM skipped (stale)`, so the capture never stalls (issue #13).
+- `--label-mode` (opt-in, for labelling training data only) plays each RTTY or PSK31 window into the PulseAudio sink named by `--fldigi-sink` (default `radio`), so fldigi decodes that exact window. Create the sink with `pactl load-module module-null-sink sink_name=radio` and start fldigi with `PULSE_SOURCE=radio.monitor fldigi` ([PulseAudio null sink](https://wiki.freedesktop.org/Software/PulseAudio/Documentation/User/Modules/#module-null-sink), [`$PULSE_SOURCE` overrides the default source, pulse-client.conf(5)](https://manpages.debian.org/stable/pulseaudio/pulse-client.conf.5.en.html)). Not needed for ID-only use.
 - To test without the rig: `python -m sigint.pipeline --model data/resnet18_modes_b15_10.pt --no-llm --wav file.wav`.
 
 ## 6. Where results go
