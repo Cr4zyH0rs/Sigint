@@ -12,6 +12,29 @@ Format based on https://keepachangelog.com/en/1.1.0/ .
   99.0% (98.98%) at >= 0 dB; wrong labels unchanged at 636; YSF 78.1 -> 93.8%, DMR 85.9 -> 93.0%
   at >= -10 dB. (0.13.5-0.13.15 are reserved for the open GitHub issue fixes.)
 
+## [0.13.12] - 2026-11-29
+### Fixed
+- One receiver model for every class (issue #2): sigint/synth.py `receiver_filter` band-limits
+  every generated window (low edge 50-400 Hz, high edge 2.4-3.8 kHz, Butterworth order 2-8 per
+  edge, causal; 10 % unfiltered), after the generator and its noise, so signal and noise share
+  the passband. Before, only the noise class had a passband, and the shipped model called
+  band-limited audio "noise" (stress/rx_filter_check.py, results/rx_filter_check_b15.json: 593/600
+  correct as generated, 453/600 through Butterworth 4 200-3000 Hz, 163/600 through order 8
+  300-2700 Hz with 300 windows called noise). The filter draws come from a side generator, so
+  the rest of every window is unchanged.
+- Outlier windows (sigint/synth_ood.py: carrier, mains hum, sweep, AM with noise audio; two-tone
+  and buzz held out) and outlier exposure in stress/train.py (SIGINT_OE), so loud non-signals get
+  a flat output and the issue #4 confidence gate rejects them.
+- stress/make_dataset.py `full` mode writes 8-class shards (one 76-class file was OOM-killed);
+  `ood` mode; stress/run_rx.sh runs the rebuild and fine-tune.
+- New model data/resnet18_modes_rx_10.pt (10 epochs from b15 with the filter and outlier
+  exposure; docs/receiver_model_results.md). Same windows through Butterworth 8 300-2700 Hz:
+  163/600 -> 589/600 correct; full filtered test with signature checks: 49.5 % -> 85.0 % of all
+  windows, 62.6 % -> 97.1 % at SNR >= -10 dB. Outlier probes under the 0.7 gate: 38/96 -> 82/96.
+  The noise class drops from 100 % (the old shortcut) to 74 % recall. The setup guide and README
+  now use the new model; b15 stays in data/ for the issue #7 legacy-checkpoint test and as the
+  fine-tuning start.
+
 ## [0.13.11] - 2026-11-29
 ### Fixed
 - Dataset scripts (issue #10): every stress/make_dataset.py mode has an explicit, bounded class
