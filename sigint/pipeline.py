@@ -144,6 +144,7 @@ class Pipeline:
         label, conf, probs = self.clf.predict(spec)
         t2 = time.perf_counter()
         res = WindowResult(utc_start, label, conf)
+        measured_for = label
         if label != "noise":
             res.freq_hz, res.bw_hz, res.snr_db = features.occupancy_for(label, x12k)
         if dial is not None and res.freq_hz is not None:
@@ -165,6 +166,14 @@ class Pipeline:
             res.label = label
         if label == UNKNOWN:
             self.rejected[UNKNOWN] += 1
+        if label != measured_for:
+            # the stored centre/bandwidth must be measured for the label that is stored (issue #9):
+            # the band-plan, ACF, signature and confidence steps can change it after occupancy ran.
+            # "unknown" gets the default settings (running-median floor).
+            res.freq_hz = res.bw_hz = res.snr_db = None
+            if label != "noise":
+                res.freq_hz, res.bw_hz, res.snr_db = features.occupancy_for(
+                    label if label != UNKNOWN else "", x12k)
         t25 = time.perf_counter()
         res.timings.update(spectrogram=t1 - t0, classify=t2 - t1, occupancy=t25 - t2)
         if self.label_mode:

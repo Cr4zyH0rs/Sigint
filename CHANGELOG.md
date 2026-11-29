@@ -12,6 +12,21 @@ Format based on https://keepachangelog.com/en/1.1.0/ .
   99.0% (98.98%) at >= 0 dB; wrong labels unchanged at 636; YSF 78.1 -> 93.8%, DMR 85.9 -> 93.0%
   at >= -10 dB. (0.13.5-0.13.15 are reserved for the open GitHub issue fixes.)
 
+## [0.13.13] - 2026-11-29
+### Fixed
+- Wide-mode occupancy no longer reports the receiver passband as a signal (issue #9). The global
+  low-percentile floor is now never below a smooth baseline: a grey opening of the dB spectrum
+  with a per-label width (data/occupancy_open_hz.json, stress/tune_occupancy.py: 1.15 x the
+  label's 95th-percentile bandwidth + 100 Hz, measured on unfiltered tuning windows). Noise
+  through Butterworth 8 300-2700 Hz: false bands 77 % -> 32 % of label settings (the rest are
+  modes as wide as that passband); random receiver filters 7.7 % -> 3.2 %; signal windows with no
+  band found 0.7 % -> 1.6 % (results/occupancy_check.json, stress/occupancy_check.py).
+- Occupancy is not measured on inputs shorter than 3 s (the 6 dB threshold gave false bands on
+  1 s and 0.68 s of white noise).
+- The stored centre, bandwidth and SNR are re-measured for the final label when the band-plan,
+  ACF, signature or confidence step changed it ("unknown" uses the default settings).
+  tests/test_issue9_occupancy.py.
+
 ## [0.13.12] - 2026-11-29
 ### Fixed
 - One receiver model for every class (issue #2): sigint/synth.py `receiver_filter` band-limits
