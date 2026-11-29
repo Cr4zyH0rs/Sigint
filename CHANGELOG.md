@@ -4,6 +4,14 @@ Version numbers: MINOR = signal batch (new classes and model), PATCH = fixes, to
 sigidwiki-monitor updates within a batch. Each entry links to its results document.
 Format based on https://keepachangelog.com/en/1.1.0/ .
 
+## [0.13.6] - 2026-11-29
+### Fixed
+- An exception while processing one live window (features, classifier, occupancy, ACF or
+  signature checks, database, prompt, LLM submit) no longer ends capture (issue #6). The
+  window is logged as one `window_failed {json}` line (time, exception, file:line) and
+  counted in Pipeline.failures, and the loop moves on. Configuration and model-load errors
+  still stop the program before the loop starts. tests/test_issue6_window_errors.py.
+
 ## [0.13.5] - 2026-11-29
 ### Fixed
 - Live loop no longer drops windows whose last audio block arrives after the poll (issue #5):

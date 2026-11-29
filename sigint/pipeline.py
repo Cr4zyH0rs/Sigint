@@ -15,8 +15,11 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import json
 import logging
+import os
 import time
+import traceback
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -59,6 +62,7 @@ class Pipeline:
         self.always_try_ft8 = always_try_ft8
         self._last = None      # start time of the newest window handled by poll_once
         self.skipped = {}      # reason -> count of windows that could not be read
+        self.failures = {}     # exception type -> count of windows whose processing failed
 
     def _explain(self, wid, prompt, res):
         ok, text = self.explainer.explain(prompt)
@@ -154,11 +158,30 @@ class Pipeline:
                 self._last = t
                 continue
             self._last = t
-            r = self.process(x, t)
+            try:
+                r = self.process(x, t)
+            except Exception as e:  # one bad window must not stop capture (issue #6)
+                self._window_failed(t, e)
+                continue
             log.info("%s %s conf=%.2f f=%s bw=%s", t, r.label, r.confidence,
                      r.freq_hz, r.bw_hz)
             out.append(r)
         return out
+
+    def _window_failed(self, t, e: BaseException):
+        """Log a failed window as one JSON object and count it; the loop carries on.
+
+        Only per-window work (features, classifier, occupancy, checks, database, prompt,
+        executor submit) is caught here. Configuration and model-load errors happen in
+        main() before the loop starts and still end the program.
+        """
+        tb = traceback.extract_tb(e.__traceback__)
+        where = f"{os.path.basename(tb[-1].filename)}:{tb[-1].lineno} {tb[-1].name}" if tb else ""
+        self.failures[type(e).__name__] = self.failures.get(type(e).__name__, 0) + 1
+        log.error("window_failed %s", json.dumps({
+            "utc_start": t, "error": type(e).__name__, "message": str(e)[:500],
+            "where": where, "failures_total": sum(self.failures.values())}))
+        log.debug("window %s traceback", t, exc_info=e)
 
     def run_live(self, capture, poll=0.5):
         from concurrent.futures import ThreadPoolExecutor
