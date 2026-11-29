@@ -14,7 +14,8 @@ independent by construction (train seeds seed0 + class*100000 + k, val seeds fro
 The run_all.py test windows use the rng seeded 5,000,000 + seed and the fldigi "test" takes.
 
 MODE   classes                        features  train / val seed  SNR (dB)   files
-full   all of synth.CLASSES (76)      3-ch      16 / 16*10**7     -16..15    train_full, val_full
+full   all of synth.CLASSES (76)      3-ch      16 / 16*10**7     -16..15    train_full_NN, val_full_NN (8-class shards)
+ood    outliers (sigint/synth_ood.py) 3-ch      17                0..30      ood_train (N per kind)
 mc     CLASSES[0:33]                  3-ch      9 / 9*10**7       -16..15    train_mc, val_mc
 mc6    CLASSES[33:38]  (batch 6)      3-ch      9                 -16..15    *_mc_b6
 mc7    CLASSES[38:43]  (batch 7)      3-ch      9                 -16..15    *_mc_b7
@@ -58,6 +59,7 @@ MODES = {
     "batch4": (C[21:26], False, 4, 4 * 10**7, -20, 15, "_b4"),
     "batch5": (C[26:33], False, 5, 5 * 10**7, -20, 15, "_b5"),
 }
+SHARD = 8   # classes per file when a mode has more (memory)
 FLDIGI = set(C[13:21]) | {"sitorb", "psk8", "ifkp", "pskr", "mcpsk", "ofdm"}
 
 
@@ -103,7 +105,30 @@ def build(n_per_class, seed0, snr_lo, snr_hi, out, classes, mc, split):
     print(out, X.shape, f"{time.time()-t:.1f}s", flush=True)
 
 
+def _ood(args):
+    from sigint import synth_ood
+    kind, seed = args
+    x, _ = synth_ood.generate(kind, np.random.default_rng(seed))
+    return features.spectrogram_mc(x).astype(np.float16)
+
+
+def build_ood(n_per_kind, seed0, out):
+    """Outlier windows for outlier exposure in stress/train.py (SIGINT_OE=...; issue #2/#4)."""
+    from sigint import synth_ood
+    jobs = [(k, seed0 + i * 100000 + j) for i, k in enumerate(synth_ood.TRAIN_KINDS)
+            for j in range(n_per_kind)]
+    with Pool(4) as p:
+        X = np.stack(list(p.imap(_ood, jobs, chunksize=8)))
+    np.savez_compressed(out, X=X, kind=np.array([k for k, _ in jobs]),
+                        meta=json.dumps(dict(kinds=list(synth_ood.TRAIN_KINDS), seed0=seed0)))
+    print(out, X.shape, flush=True)
+
+
 def main(argv):
+    if len(argv) >= 2 and argv[1] == "ood":
+        os.makedirs("data", exist_ok=True)
+        build_ood(int(argv[0]), 17, "data/ood_train.npz")
+        return
     if len(argv) < 2 or argv[1] not in MODES:
         sys.exit(f"usage: make_dataset.py N_PER_CLASS MODE   (MODE one of {', '.join(MODES)})")
     n = int(argv[0])
@@ -112,6 +137,14 @@ def main(argv):
         counts = synth_fldigi.check_splits([c for c in cls if c in FLDIGI])
         print("fldigi takes per split:", {f"{c}/{s}": k for (c, s), k in counts.items()}, flush=True)
     os.makedirs("data", exist_ok=True)
+    if len(cls) > SHARD:
+        # one 76-class file is ~8 GB in RAM (float16) and was OOM-killed: write shards of SHARD
+        # classes, data/train_full_00.npz ...; stress/train.py loads them all
+        for k in range(0, len(cls), SHARD):
+            part = cls[k:k + SHARD]
+            build(n, s_tr, lo, hi, f"data/train{suf}_{k // SHARD:02d}.npz", part, mc, "train")
+            build(100, s_va, lo, hi, f"data/val{suf}_{k // SHARD:02d}.npz", part, mc, "val")
+        return
     build(n, s_tr, lo, hi, f"data/train{suf}.npz", cls, mc, "train")
     build(100, s_va, lo, hi, f"data/val{suf}.npz", cls, mc, "val")
 

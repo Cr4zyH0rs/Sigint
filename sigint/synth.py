@@ -89,13 +89,50 @@ def noise_only(rng: np.random.Generator, n: int = N_WIN) -> np.ndarray:
         idx = rng.integers(0, n - 200, k)
         for i in idx:
             w[i:i + 200] += rng.normal(0, rng.uniform(5, 30), 200) * np.hanning(200)
-    # receiver passband shaping like an SSB filter (~200-3000 Hz)
-    b, a = sps.butter(4, [200, 3000], btype="band", fs=FS)
-    w = sps.lfilter(b, a, w)
+    # receiver passband shaping is applied to every class in generate() (receiver_filter); before
+    # v0.13.12 only this class had it, and the model learned "band edges visible = noise" (issue #2)
     if rng.random() < 0.3:  # unmodulated carrier / birdie
         f0 = rng.uniform(300, 2800)
         w += rng.uniform(0.05, 0.5) * np.std(w) * np.sin(2 * np.pi * f0 * np.arange(n) / FS)
     return (w / np.std(w)).astype(np.float32)
+
+
+# --------------------------------------------------------------------------
+# Receiver audio chain, shared by every class (issue #2)
+# --------------------------------------------------------------------------
+# A real rig never delivers white noise to 6 kHz: the IF filter shapes signal and noise alike.
+# The IC-7300 setup here uses USB-D with FIL1 at 3.6 kHz (docs/setup_ic7300.md); other users run
+# 2.4-3.0 kHz SSB filters. So each window gets a band-pass with a random low edge 50-400 Hz, high
+# edge 2.4-3.8 kHz and slope (Butterworth order 2-8 per edge, 12-48 dB/octave;
+# scipy.signal.butter), applied causally like an analogue/IF filter. 10 % of windows stay
+# unfiltered (wide SDR-style audio). The filter draws come from a generator seeded from the
+# window's rng *state*, so the signal content of every window is unchanged from before.
+RX_LO = (50.0, 400.0)
+RX_HI = (2400.0, 3800.0)
+RX_ORDERS = (2, 4, 6, 8)
+RX_NONE_P = 0.1
+
+
+def _side_rng(rng: np.random.Generator) -> np.random.Generator:
+    st = rng.bit_generator.state["state"]
+    key = st["state"] if isinstance(st, dict) else st
+    return np.random.default_rng([int(key) & (2**64 - 1), int(key) >> 64 & (2**64 - 1), 0x5195])
+
+
+def receiver_filter(x: np.ndarray, rng: np.random.Generator, params: dict | None = None):
+    """Band-limit a window like a receiver's IF filter. Returns (y, params)."""
+    if params is None:
+        r = _side_rng(rng)
+        if r.random() < RX_NONE_P:
+            return x, dict(rx="none")
+        params = dict(rx="butter", lo=float(r.uniform(*RX_LO)), hi=float(r.uniform(*RX_HI)),
+                      order=int(r.choice(RX_ORDERS)))
+    if params.get("rx") == "none":
+        return x, params
+    # scipy band-pass of order N rolls off at 6*N dB/octave on each edge
+    sos = sps.butter(params["order"], [params["lo"], min(params["hi"], FS / 2 - 100)],
+                     btype="band", fs=FS, output="sos")
+    return sps.sosfilt(sos, x), params
 
 
 def _place(sig: np.ndarray, rng: np.random.Generator, n: int = N_WIN,
@@ -451,6 +488,10 @@ def generate(label: str, rng: np.random.Generator, snr_db: float):
         x, meta = synth_wsjt.GENERATORS[label](rng, snr_db)
     else:
         x, meta = GENERATORS[label](rng, snr_db)
+    if os.environ.get("SIGINT_RXFILTER", "1") != "0":   # 0 = raw generator output (experiments)
+        x, rx = receiver_filter(np.asarray(x, np.float64), rng)
+        if isinstance(meta, dict):   # some generators return a list of per-signal entries
+            meta["rx"] = rx
     x = x / (np.std(x) + 1e-12) * 0.1
     return x.astype(np.float32), meta
 

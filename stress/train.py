@@ -33,7 +33,8 @@ def load(names):
     return (torch.from_numpy(X[:, None] if X.ndim == 3 else X),
             torch.from_numpy(np.concatenate(ys)).long())
 if TAG == "full":  # all classes in one file (stress/make_dataset.py N full)
-    Xtr, ytr = load(["data/train_full.npz"]); Xva, yva = load(["data/val_full.npz"])
+    import glob
+    Xtr, ytr = load(sorted(glob.glob("data/train_full_*.npz"))); Xva, yva = load(sorted(glob.glob("data/val_full_*.npz")))
 if TAG == "mc":
     Xtr, ytr = load(["data/train_mc.npz"]); Xva, yva = load(["data/val_mc.npz"])
 if TAG == "mc15":  # batch 15: 71 classes + digital voice heard on FM
@@ -78,6 +79,11 @@ opt = torch.optim.AdamW(m.parameters(), 1e-3, weight_decay=1e-4)
 EPOCHS = int(sys.argv[1]) if len(sys.argv) > 1 else 8
 sched = torch.optim.lr_scheduler.OneCycleLR(opt, float(os.environ.get("SIGINT_MAXLR", 2e-3)), total_steps=EPOCHS * ((len(Xtr) + 31) // 32))
 lossf = nn.CrossEntropyLoss(); hist = []
+# Outlier exposure (Hendrycks et al., ICLR 2019, https://arxiv.org/abs/1812.04606): with
+# SIGINT_OE=data/ood_train.npz, every batch also gets OE_BATCH outlier windows whose target is
+# the uniform distribution (cross-entropy to uniform = mean -log_softmax), weight SIGINT_OE_W.
+OE = torch.from_numpy(np.load(os.environ["SIGINT_OE"])["X"]) if os.environ.get("SIGINT_OE") else None
+OE_W, OE_BATCH = float(os.environ.get("SIGINT_OE_W", 0.5)), 8
 def _np_state():
     """numpy's legacy RNG state as plain values, so torch.load(weights_only=True) accepts it."""
     kind, key, pos, has_g, g = np.random.get_state()
@@ -100,7 +106,15 @@ for ep in range(start, EPOCHS):
         idx = perm[i:i + 32]; xb = Xtr[idx].float()
         # augmentation: random circular shift in frequency (signal can be anywhere) and time
         xb = torch.roll(xb, shifts=(int(np.random.randint(-20, 21)), int(np.random.randint(-60, 61))), dims=(2, 3))
-        opt.zero_grad(); loss = lossf(m(xb), ytr[idx]); loss.backward(); opt.step(); sched.step(); tl += loss.item() * len(idx)
+        opt.zero_grad()
+        if OE is None:
+            loss = lossf(m(xb), ytr[idx])
+        else:   # one forward pass, so BatchNorm sees in-class and outlier windows together
+            ob = OE[torch.randint(len(OE), (OE_BATCH,))].float()
+            ob = torch.roll(ob, shifts=(int(np.random.randint(-20, 21)), int(np.random.randint(-60, 61))), dims=(2, 3))
+            out = m(torch.cat([xb, ob]))
+            loss = lossf(out[:len(xb)], ytr[idx]) + OE_W * (-torch.log_softmax(out[len(xb):], 1).mean(1)).mean()
+        loss.backward(); opt.step(); sched.step(); tl += loss.item() * len(idx)
     m.eval()
     with torch.no_grad(): pred = torch.cat([m(Xva[i:i + 64].float()).argmax(1) for i in range(0, len(Xva), 64)])
     acc = (pred == yva).float().mean().item()
