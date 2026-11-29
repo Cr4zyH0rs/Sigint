@@ -1,5 +1,8 @@
 # Batch 7: SELCAL, DSC, CCIR 493-4 selcall, HFDL and MSK144 (ID-only)
 
+> All figures in this document are synthetic, in-domain accuracy (test audio from the training generators). See [`evaluation.md`](evaluation.md) for what that means and for all-window and per-class figures.
+
+
 Run 2026-11-22. 100 test windows per mode, random SNR −20 to +15 dB (2500 Hz reference).
 This batch only identifies signals. Nothing is demodulated or decoded, and the generated payloads are random.
 

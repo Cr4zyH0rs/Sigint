@@ -8,6 +8,17 @@ logs to SQLite and (optionally) asks a local Ollama model to explain each window
 content decoder runs and no message text is stored. `--label-mode` (opt-in) also runs
 jt9 / faster-whisper / fldigi, only for labelling amateur training data.
 
+## Accuracy: what is measured
+
+All figures so far are **synthetic, in-domain**: test audio comes from the same generators and
+fldigi setup as training, and no over-the-air audio has been scored yet. On the shipped 76-class
+model (`data/resnet18_modes_rx_10.pt`), **85.0 % of all test windows** (SNR −20 to +15 dB, through
+a random receiver passband, 95 % CI 84.1–85.7 %) are labelled right; 97.1 % at −10 dB and up and
+98.4 % at 0 dB and up. Some labels are much less reliable than the average (MIL-110 serial 53 %,
+SSB 61 %, Contestia 64 % precision; "noise" 36 %, mostly weak signals). Details, per-class
+precision with confidence intervals, the test set's limits, and the frozen off-air benchmark:
+[`docs/evaluation.md`](docs/evaluation.md).
+
 ## Layout
 - `sigint/capture.py`: sounddevice InputStream to ring buffer with UTC anchors
 - `sigint/slicer.py`: 15 s UTC boundaries, resample to 12 kHz

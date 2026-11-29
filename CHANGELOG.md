@@ -12,6 +12,23 @@ Format based on https://keepachangelog.com/en/1.1.0/ .
   99.0% (98.98%) at >= 0 dB; wrong labels unchanged at 636; YSF 78.1 -> 93.8%, DMR 85.9 -> 93.0%
   at >= -10 dB. (0.13.5-0.13.15 are reserved for the open GitHub issue fixes.)
 
+## [0.13.15] - 2026-11-29
+### Changed
+- Accuracy is reported as synthetic, in-domain accuracy and leads with all windows (issue #3):
+  85.0 % of 7,600 test windows (95 % CI 84.1-85.7 %) for the shipped rx model (b15: 86.4 % on
+  its unfiltered test), then -10 dB and 0 dB cuts. README, docs/setup_ic7300.md and every results document say so
+  (docs/evaluation.md).
+### Added
+- stress/eval_report.py: all-window accuracy and per-class recall/precision with 95 % Wilson
+  intervals from any classifier results file (results/eval_report_rx.json, eval_report_b15.json).
+  Lowest precision (rx): noise 36 %, MIL-110 serial 53 %, SSB 61 %, Contestia 64 %.
+- docs/evaluation.md lists the test set's limits: one reused test seed, a test take replaced after
+  errors, 5-11 disjoint windows per fldigi class, the noise shortcut, optimistic val_acc before
+  v0.13.10, no off-air data.
+- Frozen off-air benchmark: stress/offair_eval.py and data/offair/README.md. SHA-256 freeze of the
+  manifest and recordings, scored through the live path, never tuned on. The set is empty until
+  recordings come from the rig. tests/test_issue3_evaluation.py.
+
 ## [0.13.14] - 2026-11-29
 ### Added
 - Live dial frequency and mode over CAT (issue #8): `--rigctld HOST:PORT` reads Hamlib rigctld's
