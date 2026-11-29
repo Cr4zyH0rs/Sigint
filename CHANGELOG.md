@@ -4,6 +4,27 @@ Version numbers: MINOR = signal batch (new classes and model), PATCH = fixes, to
 sigidwiki-monitor updates within a batch. Each entry links to its results document.
 Format based on https://keepachangelog.com/en/1.1.0/ .
 
+## [0.13.1] - 2026-11-29
+### Fixed
+- Repository hygiene, GitHub issue #15 (https://github.com/Cr4zyH0rs/Sigint/issues/15):
+  - No fixed shared `/tmp` paths. `stress/runtime_env.py` / `stress/runtime_env.sh` accept
+    `XDG_RUNTIME_DIR` only if it is owned by the user with mode 700 (XDG Base Directory spec),
+    else make a private one with `mkdtemp` / `mktemp -d`. Recording "done" markers moved from
+    `/tmp/claude-0` to `$SIGINT_STATE_DIR` (default `~/.local/state/sigint`, mode 700).
+  - `stress/run_all.py`: temporary WAVs for `paplay` are removed in `finally`, so a failed
+    `paplay` no longer leaves files behind.
+  - All `stress/*.sh` runners use `set -euo pipefail`; a failed recording stops the runner and
+    leaves no "done" marker, so a rerun retries that seed.
+  - `tools/freedv_tx_min.c`, `tools/datac_tx.c`: check `freedv_open` for NULL, `malloc`, and
+    `fwrite`/`fflush` results; exit 1 on error. Output bytes are unchanged (same SHA-256).
+  - `.gitignore`: corrected the checkpoint comment; added `data/ckpt_*.pt`, `data/*.npz`,
+    `*.sqlite-wal`, `*.sqlite-shm`, `.env`, `results/*.log`. The 10 run logs are no longer
+    tracked (one held a local `/home/user/...` path); the JSON results stay as evidence.
+  - README and `sigint/pipeline.py` usage now point at the tracked model
+    `data/resnet18_modes_b15_10.pt`; `stress/run_all.py` defaults to it.
+### Added
+- `docs/MODEL_CARD.md`: SHA-256, size, scores and limits of the tracked model.
+
 ## [0.13.0] - 2026-11-25
 ### Added
 - Batch 15, digital voice heard on FM (docs/batch15_results.md): DMR, P25 Phase 1, D-STAR,

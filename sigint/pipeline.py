@@ -8,7 +8,7 @@ no message text is stored.
 fldigi). It exists only to label amateur training data, e.g. keep an FT8 clip as
 training data only if WSJT-X's own decoder confirms it is FT8.
 
-Run live:   python -m sigint.pipeline --device "USB Audio CODEC" --model data/resnet18_modes.pt
+Run live:   python -m sigint.pipeline --device "USB Audio CODEC" --model data/resnet18_modes_b15_10.pt
 Run on WAVs: python -m sigint.pipeline --wav file1.wav file2.wav ...
 """
 from __future__ import annotations
