@@ -22,6 +22,8 @@ import numpy as np
 import soundfile as sf
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# the stress harness evaluates on the test takes of the fldigi classes (sigint/synth_fldigi.py)
+os.environ.setdefault("SIGINT_FLDIGI_SPLIT", "test")
 sys.path.insert(0, ROOT)
 from sigint import capture, db, decoders, explain, features, slicer, synth, wsjtx_udp  # noqa
 

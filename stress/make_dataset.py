@@ -1,25 +1,89 @@
-"""Generate synthetic spectrogram datasets: train (seeded 0..), test (seeded 10**6..)."""
-import sys, os, time, numpy as np
+"""Generate synthetic spectrogram datasets.
+
+usage: python stress/make_dataset.py N_PER_CLASS MODE
+
+Every MODE has an explicit, bounded class list (issue #10: the old open-ended slices such as
+CLASSES[26:] silently grew with every new batch). The class names, their indices in
+synth.CLASSES, the seeds, SNR range and fldigi split are stored in each .npz (`classes`,
+`class_idx`, `meta`), and stress/train.py checks them.
+
+Training windows use the fldigi "train" takes and validation windows the held-out "val" takes
+(sigint/synth_fldigi.py), so validation never sees a take that training windows were cut from.
+All other generators make every window from its own seed, so their train and val windows are
+independent by construction (train seeds seed0 + class*100000 + k, val seeds from seed0 * 10**7).
+The run_all.py test windows use the rng seeded 5,000,000 + seed and the fldigi "test" takes.
+
+MODE   classes                        features  train / val seed  SNR (dB)   files
+full   all of synth.CLASSES (76)      3-ch      16 / 16*10**7     -16..15    train_full, val_full
+mc     CLASSES[0:33]                  3-ch      9 / 9*10**7       -16..15    train_mc, val_mc
+mc6    CLASSES[33:38]  (batch 6)      3-ch      9                 -16..15    *_mc_b6
+mc7    CLASSES[38:43]  (batch 7)      3-ch      9                 -16..15    *_mc_b7
+mc8    CLASSES[43:48]  (batch 8)      3-ch      10                -16..15    *_mc_b8
+mc9    CLASSES[48:55]  (batch 9)      3-ch      11                -16..15    *_mc_b9
+mc10   CLASSES[55:61]  (batch 10)     3-ch      12                -16..15    *_mc_b10
+mc11   CLASSES[61:66]  (batch 11)     3-ch      13                -16..15    *_mc_b11
+mc14   CLASSES[66:71]  (batch 14)     3-ch      14                -16..15    *_mc_b14
+mc15   CLASSES[71:76]  (batch 15)     3-ch      15                -16..15    *_mc_b15
+v1     CLASSES[0:6]    (first model)  1-ch      1                 -20..15    train, val
+batch2 CLASSES[6:13]                  1-ch      2                 -20..15    *_b2
+batch3 CLASSES[13:21]                 1-ch      3                 -20..15    *_b3
+batch4 CLASSES[21:26]                 1-ch      4                 -20..15    *_b4
+batch5 CLASSES[26:33]                 1-ch      5                 -20..15    *_b5
+
+The fldigi takes (data/fldigi_tx/{train,test}) are not in the repository; record them with
+stress/record_fldigi.py. SIGINT_FLDIGI_HOLDOUT=0 reproduces the pre-v0.13.11 datasets exactly
+(validation then shares takes with training).
+"""
+import json, os, sys, time, numpy as np
 from multiprocessing import Pool
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from sigint import synth, features
+from sigint import synth, features, synth_fldigi
 
-MC = os.environ.get("SIGINT_FEATS") == "mc"
+C = synth.CLASSES
+# name -> (class list, mc features, train seed, val seed, snr_lo, snr_hi, file suffix)
+MODES = {
+    "full": (list(C), True, 16, 16 * 10**7, -16, 15, "_full"),
+    "mc": (C[0:33], True, 9, 9 * 10**7, -16, 15, "_mc"),
+    "mc6": (C[33:38], True, 9, 9 * 10**7, -16, 15, "_mc_b6"),
+    "mc7": (C[38:43], True, 9, 9 * 10**7, -16, 15, "_mc_b7"),
+    "mc8": (C[43:48], True, 10, 10 * 10**7, -16, 15, "_mc_b8"),
+    "mc9": (C[48:55], True, 11, 11 * 10**7, -16, 15, "_mc_b9"),
+    "mc10": (C[55:61], True, 12, 12 * 10**7, -16, 15, "_mc_b10"),
+    "mc11": (C[61:66], True, 13, 13 * 10**7, -16, 15, "_mc_b11"),
+    "mc14": (C[66:71], True, 14, 14 * 10**7, -16, 15, "_mc_b14"),
+    "mc15": (C[71:76], True, 15, 15 * 10**7, -16, 15, "_mc_b15"),
+    "v1": (C[0:6], False, 1, 10**7, -20, 15, ""),
+    "batch2": (C[6:13], False, 2, 2 * 10**7, -20, 15, "_b2"),
+    "batch3": (C[13:21], False, 3, 3 * 10**7, -20, 15, "_b3"),
+    "batch4": (C[21:26], False, 4, 4 * 10**7, -20, 15, "_b4"),
+    "batch5": (C[26:33], False, 5, 5 * 10**7, -20, 15, "_b5"),
+}
+FLDIGI = set(C[13:21]) | {"sitorb", "psk8", "ifkp", "pskr", "mcpsk", "ofdm"}
+
+
+def _check_modes():
+    for name, (cls, *_rest) in MODES.items():
+        assert cls and len(set(cls)) == len(cls), name
+        assert all(c in C for c in cls), name
+_check_modes()
+
 
 def one(args):
-    label, seed, snr = args
+    label, seed, snr, mc, split = args
+    os.environ["SIGINT_FLDIGI_SPLIT"] = split     # per job: pool workers serve train and val
     rng = np.random.default_rng(seed)
     x, meta = synth.generate(label, rng, snr)
-    return features.spectrogram_mc(x).astype(np.float16) if MC else features.spectrogram(x)
+    return features.spectrogram_mc(x).astype(np.float16) if mc else features.spectrogram(x)
 
-def build(n_per_class, seed0, snr_lo, snr_hi, out, classes=None):
+
+def build(n_per_class, seed0, snr_lo, snr_hi, out, classes, mc, split):
     jobs, ys, snrs = [], [], []
     rng = np.random.default_rng(seed0)
-    for c in (classes or synth.CLASSES):
-        ci = synth.CLASSES.index(c)
+    for c in classes:
+        ci = C.index(c)
         for k in range(n_per_class):
             snr = float(rng.uniform(snr_lo, snr_hi))
-            jobs.append((c, seed0 + ci * 100000 + k, snr)); ys.append(ci); snrs.append(snr)
+            jobs.append((c, seed0 + ci * 100000 + k, snr, mc, split)); ys.append(ci); snrs.append(snr)
     t = time.time()
     # fill a preallocated array (a list + np.stack needed 2x the dataset in RAM and was
     # OOM-killed once the fldigi takes grew 5x)
@@ -29,76 +93,28 @@ def build(n_per_class, seed0, snr_lo, snr_hi, out, classes=None):
             if X is None:
                 X = np.empty((len(jobs),) + s.shape, s.dtype)
             X[i] = s
-    np.savez_compressed(out, X=X, y=np.array(ys), snr=np.array(snrs))
+    meta = dict(classes=list(classes), split=split, seed0=seed0, n_per_class=n_per_class,
+                snr=[snr_lo, snr_hi], features="mc3-v1" if mc else "spec1-v1",
+                fldigi_holdout=os.environ.get("SIGINT_FLDIGI_HOLDOUT", "1") != "0",
+                version=open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "VERSION")).read().strip())
+    np.savez_compressed(out, X=X, y=np.array(ys), snr=np.array(snrs),
+                        classes=np.array(classes), class_idx=np.array([C.index(c) for c in classes]),
+                        meta=json.dumps(meta))
     print(out, X.shape, f"{time.time()-t:.1f}s", flush=True)
 
-if __name__ == "__main__":
+
+def main(argv):
+    if len(argv) < 2 or argv[1] not in MODES:
+        sys.exit(f"usage: make_dataset.py N_PER_CLASS MODE   (MODE one of {', '.join(MODES)})")
+    n = int(argv[0])
+    cls, mc, s_tr, s_va, lo, hi, suf = MODES[argv[1]]
+    if any(c in FLDIGI for c in cls):
+        counts = synth_fldigi.check_splits([c for c in cls if c in FLDIGI])
+        print("fldigi takes per split:", {f"{c}/{s}": k for (c, s), k in counts.items()}, flush=True)
     os.makedirs("data", exist_ok=True)
-    n = int(sys.argv[1]) if len(sys.argv) > 1 else 400
-    if len(sys.argv) > 2 and sys.argv[2] == "mc":
-        # all classes, 3-channel features (SIGINT_FEATS=mc), float16, SNR -16..+15 dB
-        os.environ["SIGINT_FLDIGI_SPLIT"] = "train"
-        build(n, 9, -16, 15, "data/train_mc.npz")
-        build(100, 9 * 10**7, -16, 15, "data/val_mc.npz")
-    elif len(sys.argv) > 2 and sys.argv[2] == "mc15":
-        os.environ["SIGINT_FLDIGI_SPLIT"] = "train"
-        new = synth.CLASSES[71:]
-        build(n, 15, -16, 15, "data/train_mc_b15.npz", new)
-        build(100, 15 * 10**7, -16, 15, "data/val_mc_b15.npz", new)
-    elif len(sys.argv) > 2 and sys.argv[2] == "mc14":
-        os.environ["SIGINT_FLDIGI_SPLIT"] = "train"
-        new = synth.CLASSES[66:71]
-        build(n, 14, -16, 15, "data/train_mc_b14.npz", new)
-        build(100, 14 * 10**7, -16, 15, "data/val_mc_b14.npz", new)
-    elif len(sys.argv) > 2 and sys.argv[2] == "mc11":
-        os.environ["SIGINT_FLDIGI_SPLIT"] = "train"
-        new = synth.CLASSES[61:66]
-        build(n, 13, -16, 15, "data/train_mc_b11.npz", new)
-        build(100, 13 * 10**7, -16, 15, "data/val_mc_b11.npz", new)
-    elif len(sys.argv) > 2 and sys.argv[2] == "mc10":
-        os.environ["SIGINT_FLDIGI_SPLIT"] = "train"
-        new = synth.CLASSES[55:61]
-        build(n, 12, -16, 15, "data/train_mc_b10.npz", new)
-        build(100, 12 * 10**7, -16, 15, "data/val_mc_b10.npz", new)
-    elif len(sys.argv) > 2 and sys.argv[2] == "mc9":
-        os.environ["SIGINT_FLDIGI_SPLIT"] = "train"
-        new = synth.CLASSES[48:55]
-        build(n, 11, -16, 15, "data/train_mc_b9.npz", new)
-        build(100, 11 * 10**7, -16, 15, "data/val_mc_b9.npz", new)
-    elif len(sys.argv) > 2 and sys.argv[2] == "mc8":
-        os.environ["SIGINT_FLDIGI_SPLIT"] = "train"
-        new = synth.CLASSES[43:48]
-        build(n, 10, -16, 15, "data/train_mc_b8.npz", new)
-        build(100, 10 * 10**7, -16, 15, "data/val_mc_b8.npz", new)
-    elif len(sys.argv) > 2 and sys.argv[2] == "mc7":
-        os.environ["SIGINT_FLDIGI_SPLIT"] = "train"
-        new = synth.CLASSES[38:43]
-        build(n, 9, -16, 15, "data/train_mc_b7.npz", new)
-        build(100, 9 * 10**7, -16, 15, "data/val_mc_b7.npz", new)
-    elif len(sys.argv) > 2 and sys.argv[2] == "mc6":
-        # batch 6 classes only, 3-channel; appended to train_mc/val_mc at training time
-        os.environ["SIGINT_FLDIGI_SPLIT"] = "train"
-        new = synth.CLASSES[33:38]
-        build(n, 9, -16, 15, "data/train_mc_b6.npz", new)
-        build(100, 9 * 10**7, -16, 15, "data/val_mc_b6.npz", new)
-    elif len(sys.argv) > 2 and sys.argv[2] == "batch5":
-        new = synth.CLASSES[26:]
-        build(n, 5, -20, 15, "data/train_b5.npz", new)
-        build(100, 5 * 10**7, -20, 15, "data/val_b5.npz", new)
-    elif len(sys.argv) > 2 and sys.argv[2] == "batch4":
-        new = synth.CLASSES[21:26]
-        os.environ["SIGINT_FLDIGI_SPLIT"] = "train"
-        build(n, 4, -20, 15, "data/train_b4.npz", new)
-        build(100, 4 * 10**7, -20, 15, "data/val_b4.npz", new)
-    elif len(sys.argv) > 2 and sys.argv[2] == "batch3":
-        new = synth.CLASSES[13:21]
-        os.environ["SIGINT_FLDIGI_SPLIT"] = "train"
-        build(n, 3, -20, 15, "data/train_b3.npz", new)
-        build(100, 3 * 10**7, -20, 15, "data/val_b3.npz", new)
-    elif len(sys.argv) > 2 and sys.argv[2] == "batch2":
-        new = synth.CLASSES[6:]
-        build(n, 2, -20, 15, "data/train_b2.npz", new)
-        build(100, 2 * 10**7, -20, 15, "data/val_b2.npz", new)
-    else:
-        build(n, 1, -20, 15, "data/train.npz")
-        build(100, 10**7, -20, 15, "data/val.npz")
+    build(n, s_tr, lo, hi, f"data/train{suf}.npz", cls, mc, "train")
+    build(100, s_va, lo, hi, f"data/val{suf}.npz", cls, mc, "val")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

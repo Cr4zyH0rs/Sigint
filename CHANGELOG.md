@@ -4,6 +4,22 @@ Version numbers: MINOR = signal batch (new classes and model), PATCH = fixes, to
 sigidwiki-monitor updates within a batch. Each entry links to its results document.
 Format based on https://keepachangelog.com/en/1.1.0/ .
 
+## [0.13.11] - 2026-11-29
+### Fixed
+- Dataset scripts (issue #10): every stress/make_dataset.py mode has an explicit, bounded class
+  list (batch2 and batch5 were open-ended `CLASSES[6:]` / `[26:]`); each .npz stores its class
+  names, indices into synth.CLASSES and build metadata, and stress/train.py checks them. New
+  mode `full` (all 76 classes, 3-channel) and `train.py ... full` give a one-file rebuild; the
+  README quick start uses it. A mode argument is now required.
+- SIGINT_FLDIGI_SPLIT has no default (it was "test"); make_dataset sets train for training and
+  the new "val" split for validation: every 5th train take per class is held out, so validation
+  windows never come from a take used for training. Empty or overlapping splits (by file and by
+  content hash) are refused. SIGINT_FLDIGI_HOLDOUT=0 reproduces the old datasets.
+- stress/tune_oc.py and tune_mt.py set the train split themselves; run_all.py sets test. The
+  committed results/tune_oc*.json and tune_mt*.json reproduce exactly from the train takes
+  (8/8 bandwidths; test takes 3-4/8), so the thresholds were tuned on training takes as
+  docs/accuracy_push_results.md says. tests/test_issue10_dataset_splits.py.
+
 ## [0.13.10] - 2026-11-29
 ### Security
 - stress/sigidwiki_monitor.py hardening (issue #12): an API `error` object or a reply of the
