@@ -4,6 +4,21 @@ Version numbers: MINOR = signal batch (new classes and model), PATCH = fixes, to
 sigidwiki-monitor updates within a batch. Each entry links to its results document.
 Format based on https://keepachangelog.com/en/1.1.0/ .
 
+## [0.13.7] - 2026-11-29
+### Added
+- Reject path (issue #4), in ID-only mode as well as label mode: windows below -90 dBFS are
+  logged as "silence" without running the classifier (all-zero input was dstar 0.69, 1e-7
+  noise throb/fsq up to 1.00 with the 76-class model). Windows whose top probability is below
+  0.7 are logged as "unknown". `--min-conf` and `--min-dbfs` change the thresholds.
+- stress/tune_reject.py: confidence, energy score and level on tuning-seed windows plus
+  out-of-class probes (results/reject_tune_b15.json). At SNR >= -10 dB the 0.7 gate rejects 29
+  of 50 wrong windows and 15 of 2,691 correct ones; kept-window correctness 98.18 -> 99.22 %.
+- run_all.py classifier test reports the gate's rejection rate (`reject_gate`).
+### Known limits
+- Loud out-of-class inputs that look like a class stay confident (steady carrier and mains
+  hum -> ndb, linear sweep -> fst4). Training with outlier exposure is planned with the
+  issue #2 retrain.
+
 ## [0.13.6] - 2026-11-29
 ### Fixed
 - An exception while processing one live window (features, classifier, occupancy, ACF or

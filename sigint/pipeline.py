@@ -32,6 +32,25 @@ from .explain import Explainer, build_prompt, build_prompt_id
 
 log = logging.getLogger("sigint")
 
+# Reject gates (issue #4), applied in ID-only mode as well as label mode.
+# - Level: a 16-bit sample's quantisation step is 1/32768 of full scale = -90.3 dBFS, so a
+#   window whose RMS is below -90 dBFS carries no receiver audio (muted rig, cable out, idle
+#   codec, digital silence). Logged as "silence"; the classifier is not run.
+# - Confidence: a top-class probability below 0.7 is logged as "unknown". Chosen on tuning-seed
+#   windows (stress/tune_reject.py, results/reject_tune_b15.json, 76-class model, 50 per class):
+#   at SNR >= -10 dB it rejects 29 of 50 wrong windows and 15 of 2,691 correct ones (0.6 %), and
+#   raises correctness among kept windows from 98.18 % to 99.22 %.
+MIN_DBFS = -90.0
+MIN_CONF = 0.7
+SILENCE = "silence"
+UNKNOWN = "unknown"
+
+
+def window_dbfs(x: np.ndarray) -> float:
+    """RMS level of a float window in dB relative to full scale (1.0); -inf for all zeros."""
+    r = float(np.sqrt(np.mean(np.square(x, dtype=np.float64)))) if len(x) else 0.0
+    return 20 * np.log10(r) if r > 0 else float("-inf")
+
 
 @dataclass
 class WindowResult:
@@ -49,14 +68,16 @@ class WindowResult:
 
 class Pipeline:
     def __init__(self, classifier, db: Log, explainer: Explainer | None = None,
-                 whisper=None, fldigi=None, min_conf=0.5, always_try_ft8=True,
-                 label_mode=False, dial_hz=None):
+                 whisper=None, fldigi=None, min_conf=MIN_CONF, always_try_ft8=True,
+                 label_mode=False, dial_hz=None, min_dbfs=MIN_DBFS):
         self.clf, self.db, self.explainer = classifier, db, explainer
         self.label_mode = label_mode  # False = ID-only (default)
         self.dial_hz = dial_hz
         self.llm_pool = None  # set to a ThreadPoolExecutor in live mode
         self.whisper, self.fldigi = whisper, fldigi
         self.min_conf = min_conf
+        self.min_dbfs = min_dbfs
+        self.rejected = {SILENCE: 0, UNKNOWN: 0}  # windows turned away by the gates
         # FT8 decoding is cheap (~1-2 s) and the classifier can miss weak FT8
         # under another label, so by default jt9 runs on every window.
         self.always_try_ft8 = always_try_ft8
@@ -90,13 +111,28 @@ class Pipeline:
             log.exception("decoder failed")
         return decs
 
+    def _silence(self, x12k, utc_start, dial, level) -> WindowResult:
+        """Log a window below the level gate as "silence" without classifying it."""
+        self.rejected[SILENCE] += 1
+        res = WindowResult(utc_start, SILENCE, 0.0)
+        res.timings["level_dbfs"] = level
+        wid = self.db.log_window(utc_start, SILENCE, 0.0, [], (), None, None, None, dial)
+        res.timings["total"] = 0.0
+        log.debug("window %s silence (%.1f dBFS, id %s)", utc_start, level, wid)
+        return res
+
     def process(self, x12k: np.ndarray, utc_start: float, dial_hz: float | None = None) -> WindowResult:
         t0 = time.perf_counter()
+        dial = dial_hz if dial_hz is not None else self.dial_hz
+        level = window_dbfs(x12k)
+        if level < self.min_dbfs:
+            # nothing from the receiver: the classifier would still name a class with high
+            # confidence (all zeros -> dstar 0.69, 1e-7 noise -> throb/fsq up to 1.00; issue #4)
+            return self._silence(x12k, utc_start, dial, level)
         spec = self.clf.featurize(x12k)
         t1 = time.perf_counter()
         label, conf, probs = self.clf.predict(spec)
         t2 = time.perf_counter()
-        dial = dial_hz if dial_hz is not None else self.dial_hz
         res = WindowResult(utc_start, label, conf)
         if label != "noise":
             res.freq_hz, res.bw_hz, res.snr_db = features.occupancy_for(label, x12k)
@@ -113,10 +149,16 @@ class Pipeline:
             # otherwise "unknown" (sigint/signature.py)
             label, conf, probs, _ = signature.reweight(label, probs, CLASSES[:len(probs)], x12k)
             res.label, res.confidence = label, conf
+        if conf < self.min_conf and label != UNKNOWN:
+            # closed-set softmax always names a class; below MIN_CONF say so (issue #4)
+            label = UNKNOWN
+            res.label = label
+        if label == UNKNOWN:
+            self.rejected[UNKNOWN] += 1
         t25 = time.perf_counter()
         res.timings.update(spectrogram=t1 - t0, classify=t2 - t1, occupancy=t25 - t2)
         if self.label_mode:
-            res.decodes = self.route(label if conf >= self.min_conf else "unknown", x12k, res)
+            res.decodes = self.route(label, x12k, res)
         t3 = time.perf_counter()
         wid = self.db.log_window(utc_start, label, conf, probs, res.decodes, res.freq_hz,
                                  res.bw_hz, res.snr_db, dial)
@@ -222,6 +264,10 @@ def main():
     ap.add_argument("--label-mode", action="store_true",
                     help="opt-in: also run content decoders to label training data")
     ap.add_argument("--dial-hz", type=float, help="rig dial frequency, stored with each window")
+    ap.add_argument("--min-conf", type=float, default=MIN_CONF,
+                    help=f"below this top-class probability log 'unknown' (default {MIN_CONF})")
+    ap.add_argument("--min-dbfs", type=float, default=MIN_DBFS,
+                    help=f"below this window level log 'silence' (default {MIN_DBFS} dBFS)")
     a = ap.parse_args()
     logging.basicConfig(level=logging.INFO)
     from .model import Classifier
@@ -236,7 +282,8 @@ def main():
             log.warning("whisper unavailable: %s", e)
     p = Pipeline(Classifier(a.model), Log(a.db),
                  None if a.no_llm else Explainer(a.ollama_model), whisper, fl,
-                 label_mode=a.label_mode, dial_hz=a.dial_hz)
+                 label_mode=a.label_mode, dial_hz=a.dial_hz, min_conf=a.min_conf,
+                 min_dbfs=a.min_dbfs)
     if a.wav:
         for f in a.wav:
             x, fs = sf.read(f, dtype="float32")
