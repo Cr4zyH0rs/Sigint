@@ -41,7 +41,7 @@ pip install numpy scipy librosa soundfile sounddevice torch torchvision requests
 sudo apt install wsjtx            # jt9, ft8sim (training data + label mode)
 # training data: the fldigi takes are not in the repo, record them first (stress/record_fldigi.py)
 python stress/make_dataset.py 400 full && SIGINT_MMAP=1 python stress/train.py 10 full
-python -m sigint.pipeline --model data/resnet18_modes.pt --device "USB Audio CODEC" --dial-hz 14074000
+python -m sigint.pipeline --model data/resnet18_modes_rx_10.pt --device "USB Audio CODEC" --dial-hz 14074000
 # or read dial and mode live from Hamlib rigctld: --rigctld localhost:4532 (sigint/cat.py)
 python stress/run_all.py --n 100 --seed 0      # all stress tests
 ```

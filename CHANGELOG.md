@@ -81,6 +81,13 @@ Format based on https://keepachangelog.com/en/1.1.0/ .
   a flat output and the issue #4 confidence gate rejects them.
 - stress/make_dataset.py `full` mode writes 8-class shards (one 76-class file was OOM-killed);
   `ood` mode; stress/run_rx.sh runs the rebuild and fine-tune.
+- New model data/resnet18_modes_rx_10.pt (10 epochs from b15 with the filter and outlier
+  exposure; docs/receiver_model_results.md). Same windows through Butterworth 8 300-2700 Hz:
+  163/600 -> 589/600 correct; full filtered test with signature checks: 49.5 % -> 85.0 % of all
+  windows, 62.6 % -> 97.1 % at SNR >= -10 dB. Outlier probes under the 0.7 gate: 38/96 -> 82/96.
+  The noise class drops from 100 % (the old shortcut) to 74 % recall. The setup guide and README
+  now use the new model; b15 stays in data/ for the issue #7 legacy-checkpoint test and as the
+  fine-tuning start.
 
 ## [0.13.11] - 2026-11-29
 ### Fixed

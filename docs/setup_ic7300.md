@@ -9,7 +9,7 @@ logs the time, audio offset, bandwidth and confidence. It never decodes or store
 git clone https://github.com/Cr4zyH0rs/Sigint.git sigint
 cd sigint
 ```
-The newest model, `data/resnet18_modes_b15_10.pt` (76 classes), is in the repo.
+The newest model, `data/resnet18_modes_rx_10.pt` (76 classes, trained with a receiver passband on every class, v0.13.12), is in the repo. The previous one, `data/resnet18_modes_b15_10.pt`, is kept for comparison.
 
 ## 2. Install Python packages
 
@@ -58,7 +58,7 @@ This lists every audio device ([sounddevice docs](https://python-sounddevice.rea
 ## 5. Run it
 
 ```
-python -m sigint.pipeline --model data/resnet18_modes_b15_10.pt --device "USB Audio CODEC" --dial-hz 14074000 --no-llm --db sigint.sqlite
+python -m sigint.pipeline --model data/resnet18_modes_rx_10.pt --device "USB Audio CODEC" --dial-hz 14074000 --no-llm --db sigint.sqlite
 ```
 - Every 15 s on the UTC boundary, it logs one window: the mode label, confidence, audio offset (Hz), bandwidth and rough SNR.
 - `--dial-hz` is the rig's dial frequency. It helps tell FT8 from JS8, and JT9 from WSPR and FST4 (`sigint/bandplan.py`). Change it when you change band. It assumes USB.
@@ -72,7 +72,7 @@ python -m sigint.pipeline --model data/resnet18_modes_b15_10.pt --device "USB Au
   On LSB the RF frequency is dial minus audio offset; on AM and FM the band-plan step is skipped.
   If a read fails, that window is logged without a dial frequency (`sigint/cat.py`).
 - `--no-llm` skips the explanation. To get short plain-English notes instead, install [Ollama](https://ollama.com) and run `ollama pull llama3.2:3b`. Then leave out `--no-llm`. The pipeline calls Ollama at `http://localhost:11434`.
-- To test without the rig: `python -m sigint.pipeline --model data/resnet18_modes_b15_10.pt --no-llm --wav file.wav`.
+- To test without the rig: `python -m sigint.pipeline --model data/resnet18_modes_rx_10.pt --no-llm --wav file.wav`.
 
 ## 6. Where results go
 
