@@ -45,7 +45,8 @@ def acc(th, lo=-10):
 grid = {"wwv": np.round(np.arange(0, 30.1, 0.5), 2), "dtmf": np.arange(0, 60, 2), "hamdrm": np.round(np.arange(1, 6.01, 0.1), 2),
         "stanag4539": np.r_[-99, np.round(np.arange(0, 15.01, 0.5), 2)],
         "ale3g": np.r_[-99, np.round(np.arange(-5, 15.01, 0.5), 2)],   # -99 = check off
-        "selcall_ccir": np.arange(0, 16)}
+        "selcall_ccir": np.arange(0, 16),
+        **{m: np.r_[-99, np.round(np.arange(3, 15.01, 0.25), 2)] for m in ("dmr", "p25", "dstar", "ysf", "nxdn")}}
 base = acc({})
 th = {m: float(g[0]) for m, g in grid.items()}   # start with nothing blocked
 only = os.environ.get("SIGINT_TUNE_ONLY")
