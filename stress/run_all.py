@@ -235,7 +235,7 @@ def t_classifier(n, seed, model_path=None):
     from sigint.model import Classifier
     clf = Classifier(model_path)
     rng = np.random.default_rng(seed + 5_000_000)
-    C = synth.CLASSES[:clf.model.fc.out_features]
+    C = clf.classes
     CU = C + ["unknown"]          # signature checks may report "unknown" (sigint/signature.py)
     conf = np.zeros((len(C), len(CU)), int)
     rows, times = [], []
@@ -595,7 +595,7 @@ def t_end_to_end(n, seed, label_mode=False):
         p.explainer.explain = lambda pr: (prompts.append(pr), orig(pr))[1]
         rows, errors = [], []
         for it in range(n):
-            c = str(rng.choice(synth.CLASSES[:p.clf.model.fc.out_features]))
+            c = str(rng.choice(p.clf.classes))
             snr = float(rng.uniform(-20, 15))
             x, meta = synth.generate(c, rng, snr)
             utc = slicer.period_start(1.7e9 + it * 15.0)
@@ -667,7 +667,7 @@ def t_tiebreak(n, seed):
     from sigint import bandplan
     from sigint.model import Classifier
     clf = Classifier(MODEL)
-    C = synth.CLASSES[:clf.model.fc.out_features]
+    C = clf.classes
     rng = np.random.default_rng(seed + 303)
     planned = list(bandplan.DIALS_MHZ)
     rows = []
@@ -705,7 +705,7 @@ def t_oc_check(n, seed):
     if not cl.ping():
         return dict(error="fldigi not reachable")
     rng = np.random.default_rng(seed + 5_000_000)
-    C = synth.CLASSES[:clf.model.fc.out_features]
+    C = clf.classes
     rows, t_dec = [], []
     for c in C:
         for k in range(n):
@@ -750,7 +750,7 @@ def t_fam_check(n, seed):
     if not cl.ping():
         return dict(error="fldigi not reachable")
     rng = np.random.default_rng(seed + 5_000_000)
-    C = synth.CLASSES[:clf.model.fc.out_features]
+    C = clf.classes
     rows, t_oc, t_mt = [], [], []
     # per-window checkpoint (decisions only, never text) so a container restart can resume
     ck = f"results/fam_check_rows_seed{seed}.json"
@@ -802,7 +802,7 @@ def t_acf_check(n, seed):
     from sigint import acf
     from sigint.model import Classifier
     clf = Classifier(MODEL)
-    C = synth.CLASSES[:clf.model.fc.out_features]
+    C = clf.classes
     rng = np.random.default_rng(seed + 808)
     rows, t_chk = [], []
     for c in C:

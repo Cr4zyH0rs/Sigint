@@ -1,7 +1,7 @@
 """Train ResNet-18 on synthetic spectrograms (CPU)."""
 import sys, os, time, json, numpy as np, torch, torch.nn as nn
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from sigint.model import build_model
+from sigint.model import build_model, load_checkpoint, save_checkpoint
 from sigint.synth import CLASSES
 torch.manual_seed(0); torch.set_num_threads(4)
 TAG = sys.argv[2] if len(sys.argv) > 2 else ""
@@ -57,7 +57,7 @@ if TAG not in ("mc", "mc6", "mc7", "mc8", "mc9", "mc10", "mc11", "mc14", "mc15")
 N_CLASSES = int(ytr.max()) + 1
 m = build_model(N_CLASSES, Xtr.shape[1])
 if os.environ.get("SIGINT_INIT"):   # fine-tune from an earlier model (round 2 of the 99% push)
-    sd = torch.load(os.environ["SIGINT_INIT"])
+    sd, _ = load_checkpoint(os.environ["SIGINT_INIT"])   # weights_only=True (issue #7)
     if sd["fc.weight"].shape[0] != N_CLASSES:   # new classes: keep the old rows, new rows random
         cur = m.state_dict()
         k = sd["fc.weight"].shape[0]
@@ -68,14 +68,21 @@ opt = torch.optim.AdamW(m.parameters(), 1e-3, weight_decay=1e-4)
 EPOCHS = int(sys.argv[1]) if len(sys.argv) > 1 else 8
 sched = torch.optim.lr_scheduler.OneCycleLR(opt, float(os.environ.get("SIGINT_MAXLR", 2e-3)), total_steps=EPOCHS * ((len(Xtr) + 31) // 32))
 lossf = nn.CrossEntropyLoss(); hist = []
+def _np_state():
+    """numpy's legacy RNG state as plain values, so torch.load(weights_only=True) accepts it."""
+    kind, key, pos, has_g, g = np.random.get_state()
+    return [kind, key.tolist(), int(pos), int(has_g), float(g)]
 # resume after a container restart: checkpoint written at the end of every epoch
 CKPT = f"data/ckpt_{OUT or 'base'}_{EPOCHS}.pt"
 start = 0
 if os.path.exists(CKPT):
-    ck = torch.load(CKPT, weights_only=False)
+    # weights_only=True: the resume file holds only tensors, numbers and lists (issue #7)
+    ck = torch.load(CKPT, weights_only=True)
     m.load_state_dict(ck["model"]); opt.load_state_dict(ck["opt"]); sched.load_state_dict(ck["sched"])
     hist, start = ck["hist"], ck["epoch"] + 1
-    torch.set_rng_state(ck["rng"]); np.random.set_state(ck["np_rng"])
+    torch.set_rng_state(ck["rng"])
+    kind, key, pos, has_g, g = ck["np_rng"]
+    np.random.set_state((kind, np.array(key, dtype=np.uint32), pos, has_g, g))
     print("resumed at epoch", start, flush=True)
 for ep in range(start, EPOCHS):
     m.train(); perm = torch.randperm(len(Xtr)); t = time.time(); tl = 0
@@ -90,7 +97,9 @@ for ep in range(start, EPOCHS):
     hist.append(dict(epoch=ep, loss=tl / len(Xtr), val_acc=acc, sec=time.time() - t))
     print(hist[-1], flush=True)
     torch.save(dict(model=m.state_dict(), opt=opt.state_dict(), sched=sched.state_dict(), hist=hist,
-                    epoch=ep, rng=torch.get_rng_state(), np_rng=np.random.get_state()), CKPT + ".tmp")
+                    epoch=ep, rng=torch.get_rng_state(), np_rng=_np_state()), CKPT + ".tmp")
     os.replace(CKPT + ".tmp", CKPT)
-torch.save(m.state_dict(), f"data/resnet18_modes{'_' + OUT if OUT else ''}.pt")
+# class names, input channels and feature version go inside the file (issue #7); the labels of
+# the training set are indices into synth.CLASSES, so the first N_CLASSES names are its classes
+save_checkpoint(m, f"data/resnet18_modes{'_' + OUT if OUT else ''}.pt", CLASSES[:N_CLASSES], Xtr.shape[1])
 json.dump(hist, open(f"results/train_history{'_' + OUT if OUT else ''}.json", "w"), indent=1)

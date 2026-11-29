@@ -89,6 +89,12 @@ class Pipeline:
         self.skipped = {}      # reason -> count of windows that could not be read
         self.failures = {}     # exception type -> count of windows whose processing failed
 
+    def _classes(self, probs):
+        """Class names in the model's own output order (issue #7); synth.CLASSES only for
+        classifier stubs without a class list."""
+        c = getattr(self.clf, "classes", None)
+        return list(c) if c is not None and len(c) == len(probs) else CLASSES[:len(probs)]
+
     def _explain(self, wid, prompt, res):
         ok, text = self.explainer.explain(prompt)
         res.explanation = text
@@ -142,16 +148,16 @@ class Pipeline:
             res.freq_hz, res.bw_hz, res.snr_db = features.occupancy_for(label, x12k)
         if dial is not None and res.freq_hz is not None:
             # RF tie-breaker: FT8 vs JS8, JT9 vs WSPR vs FST4 (see bandplan.py)
-            label, conf, probs = bandplan.reweight(probs, CLASSES[:len(probs)], dial, res.freq_hz)
+            label, conf, probs = bandplan.reweight(probs, self._classes(probs), dial, res.freq_hz)
             res.label, res.confidence = label, conf
         if label in acf.WIDE_MIL:
             # periodicity second opinion for look-alike military modems (sigint/acf.py)
-            label, conf, probs, _ = acf.reweight(label, probs, CLASSES[:len(probs)], x12k, res.freq_hz)
+            label, conf, probs, _ = acf.reweight(label, probs, self._classes(probs), x12k, res.freq_hz)
             res.label, res.confidence = label, conf
         if label in signature.CHECKED:
             # WWV / DTMF / HamDRM / STANAG 4539 only when their published signature is present;
             # otherwise "unknown" (sigint/signature.py)
-            label, conf, probs, _ = signature.reweight(label, probs, CLASSES[:len(probs)], x12k)
+            label, conf, probs, _ = signature.reweight(label, probs, self._classes(probs), x12k)
             res.label, res.confidence = label, conf
         if conf < self.min_conf and label != UNKNOWN:
             # closed-set softmax always names a class; below MIN_CONF say so (issue #4)

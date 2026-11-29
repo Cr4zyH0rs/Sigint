@@ -17,6 +17,10 @@ F_LO, F_HI = 100.0, 3100.0
 F_BINS = 128          # pooled frequency bins (~23 Hz each)
 N_WIN = 180000        # every model is trained on exactly 15 s at 12 kHz
 MC_SHAPE = (3, F_BINS, 352)
+# Bump when a change to spectrogram()/spectrogram_mc() would make old models see different
+# input; sigint/model.py refuses a checkpoint whose recorded version differs (issue #7).
+FEATURES_VERSION_1CH = "spec1-v1"
+FEATURES_VERSION_MC = "mc3-v1"
 
 
 def spectrogram(x: np.ndarray) -> np.ndarray:
