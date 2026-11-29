@@ -11,7 +11,15 @@ def load(names):
     # result in RAM (about 2x the dataset), too much once batch 7 was added
     # Batch 11 (66 classes, ~12.5 GB as float16) no longer fits in RAM next to a decompressed
     # part, so with SIGINT_MMAP=1 the array is a memory-mapped .npy on disk instead.
-    ys = [np.load(n)["y"] for n in names]
+    ys = []
+    for n in names:
+        z = np.load(n)
+        y = z["y"]
+        if "class_idx" in z.files:   # datasets from v0.13.11 on record their class list (issue #10)
+            idx, cls = z["class_idx"].tolist(), z["classes"].tolist()
+            if [CLASSES[i] for i in idx] != cls or not set(np.unique(y).tolist()) <= set(idx):
+                raise ValueError(f"{n}: class list does not match synth.CLASSES or its labels")
+        ys.append(y)
     X = None; i = 0
     for n in names:
         part = np.load(n)["X"]
@@ -24,6 +32,8 @@ def load(names):
         X[i:i + len(part)] = part; i += len(part); del part
     return (torch.from_numpy(X[:, None] if X.ndim == 3 else X),
             torch.from_numpy(np.concatenate(ys)).long())
+if TAG == "full":  # all classes in one file (stress/make_dataset.py N full)
+    Xtr, ytr = load(["data/train_full.npz"]); Xva, yva = load(["data/val_full.npz"])
 if TAG == "mc":
     Xtr, ytr = load(["data/train_mc.npz"]); Xva, yva = load(["data/val_mc.npz"])
 if TAG == "mc15":  # batch 15: 71 classes + digital voice heard on FM
@@ -51,7 +61,7 @@ if TAG == "mc6":   # batch 6: earlier 33 classes + the new ones
     Xtr, ytr = load(["data/train_mc.npz", "data/train_mc_b6.npz"])
     Xva, yva = load(["data/val_mc.npz", "data/val_mc_b6.npz"])
 extra = {"b2": ["_b2"], "b3": ["_b2", "_b3"], "b4": ["_b2", "_b3", "_b4"], "b5": ["_b2", "_b3", "_b4", "_b5"]}.get(TAG, [])
-if TAG not in ("mc", "mc6", "mc7", "mc8", "mc9", "mc10", "mc11", "mc14", "mc15"):
+if TAG not in ("full", "mc", "mc6", "mc7", "mc8", "mc9", "mc10", "mc11", "mc14", "mc15"):
     Xtr, ytr = load(["data/train.npz"] + [f"data/train{e}.npz" for e in extra])
     Xva, yva = load(["data/val.npz"] + [f"data/val{e}.npz" for e in extra])
 N_CLASSES = int(ytr.max()) + 1

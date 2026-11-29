@@ -3,6 +3,9 @@ Usage: python stress/tune_oc.py N SEED OUT.json"""
 import json, os, sys, time
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+# tuning uses training takes, never the test takes (issue #10; before v0.13.11 this script
+# fell through to the old default "test")
+os.environ["SIGINT_FLDIGI_SPLIT"] = "train"
 from sigint import synth, features, oc_check
 from sigint.fldigi_client import FldigiClient
 n, seed, out = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3]
