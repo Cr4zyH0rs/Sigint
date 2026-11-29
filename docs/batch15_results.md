@@ -109,6 +109,77 @@ The 71-class model was fine-tuned for 10 epochs to 76 classes. Validation accura
 
 **A possible fix, not done.** Add a frame-sync signature check for the 4FSK group. It would correlate the audio with each mode's sync word, which is in the MMDVM files above, at its known repeat interval (YSF 100 ms, DMR 30/60 ms, P25 180 ms, NXDN 80 ms). Labels that fail the check would become "unknown". It would use the same "unknown" rule as the selcall check.
 
+## 4a. Frame-sync signature check (v0.13.4)
+
+You approved this on 2026-11-29. A `dmr`, `p25`, `dstar`, `ysf` or `nxdn` label is now kept only if the audio holds that mode's sync word, repeating at its frame interval. Otherwise the window is reported as "unknown" (`sigint/signature.py`, `dv_sync_score`).
+
+**How the check works:**
+- **Sync words** are the ones from the MMDVM files in section 2: the 4 DMR syncs, P25 0x5575F5FF77FF, YSF 0xD471C9634D, NXDN 0xCDF59 and the D-STAR slow-data sync 55 2D 16. Each is built with the same pulse shape as its generator, and with and without de-emphasis.
+- **Repeat intervals** come from the frame lengths in the same files:
+  - DMR 60 and 360 ms
+  - P25 180 ms (LDU) and 37.5 ms (TSDU)
+  - YSF 100 ms
+  - NXDN48 80 ms
+  - D-STAR 420 ms (every 21st 20 ms frame)
+- **Score:** the audio is cut to 300–3000 Hz and correlated with the sync word, keeping the sign. The correlation is then folded at each interval. A sync that repeats adds up in one bin, while the random bits around it average out. The score is the largest bin, in robust standard deviations of all bins. Either sign counts, because the discriminator polarity is unknown.
+
+**Thresholds** were tuned on 40 training-seed windows per class (`results/signature_tune_b15.json`, `results/signature_tune_rows_b15.json`). Each is the middle of the range that kept every correct tuning window at −10 dB and up while blocking the most false labels:
+
+| Mode | Threshold | False labels blocked (tuning) |
+|---|---|---|
+| DMR | 5.5 | 20 of 20 |
+| P25 | 4.75 | 19 of 19 |
+| YSF | 6.25 | 29 of 29 |
+| NXDN48 | 4.5 | 5 of 5 |
+| D-STAR | 3.6 | 1 of 10 |
+
+D-STAR's 24-bit sync comes only every 420 ms, so its score is weak. Any D-STAR threshold that blocked more of its false labels also lost correct windows at −10 dB and up, so its check is close to off.
+
+| 100 windows per mode | Before (v0.13.0) | **With the frame-sync check** |
+|---|---|---|
+| Windows of other modes called DMR / P25 / YSF / NXDN | 45 / 50 / 67 / 15 | **0 / 1 / 0 / 0** |
+| Windows of other modes called D-STAR | 28 | 25 |
+| Windows given a wrong mode label | 815 | **636** |
+| YSF ↔ DMR mix-ups at −10 dB and up | 21 | **0** (now "unknown") |
+| New-mode windows with a wrong label at −10 dB and up | 32 | **6** |
+| SNR −10 dB and up | 97.81% | 97.76% |
+| SNR 0 dB and up | 98.83% | 98.79% |
+| Windows reported "unknown" | 217 | 412 (45 at −10 dB and up, 11 at 0 dB and up) |
+
+**The cost:**
+- The YSF and DMR windows the model mixed up are now "unknown" rather than wrong. That removes the wrong labels but does not raise accuracy.
+- 3 real windows at −10 dB and up lost their correct label: 2 DMR and 1 NXDN.
+
+**A possible next step, not done.** When the model's pick fails its sync check but another digital voice mode's check passes clearly, report that mode instead of "unknown". This would turn most YSF ↔ DMR mix-ups into correct labels. It is different from the "next guess" rule you turned down in v0.11.1, because it takes a label only on positive sync evidence.
+
+ID-only end-to-end run: no crashes, nothing decoded or stored, label accuracy 89%.
+
+## 4b. Report the digital voice mode whose sync is found (v0.13.16)
+
+You approved this on 2026-11-29. Sometimes the model's pick among DMR, P25, D-STAR, YSF and NXDN fails its sync check (section 4a). If the sync word of another of those modes then clearly passes, that mode is reported instead of "unknown" (`sigint/signature.reweight`).
+
+**The rule:**
+- "Clearly passes" means the other mode's score is at least 1.35 × its own threshold.
+- If more than one mode qualifies, the one with the highest score-to-threshold ratio wins.
+- D-STAR is never a target. Its threshold (3.6) sits near the noise floor. On the tuning windows, as a target it took 54 windows of other modes at margin 1.0. At margin 1.35 it gained 1 correct window and 1 wrong one, so it adds nothing.
+- The margin was tuned on the same training-seed windows as in 4a. Any margin from 1.2 to 1.5 gave 8 to 10 more correct windows and no extra wrong labels; 1.35 is the middle of that range (`data/signature_thresholds.json`, key `dv_swap_margin`).
+
+| 100 windows per mode | v0.13.4 ("unknown") | **v0.13.16 (swap)** |
+|---|---|---|
+| SNR −10 dB and up | 97.76% | **98.03%** |
+| SNR 0 dB and up | 98.79% | **98.98%** |
+| All windows | 86.21% | 86.49% |
+| Windows given a wrong mode label | 636 | 636 |
+| Windows reported "unknown" | 412 (45 at −10 dB and up, 11 at 0 dB and up) | 391 (30, 5) |
+| YSF correct at −10 dB and up | 78.1% | **93.8%** |
+| DMR correct at −10 dB and up | 85.9% | **93.0%** |
+| NXDN / P25 / D-STAR correct at −10 dB and up | 91.3% / 100% / 93.1% | unchanged |
+
+- **No new wrong labels.** Every swap at −10 dB and up landed on the right mode.
+- **Accuracy is now above v0.13.0's 97.81% / 98.83%,** with 179 fewer wrong labels.
+
+ID-only end-to-end run: no crashes, nothing decoded or stored, label accuracy 89%.
+
 ## 5. ID-only end-to-end (100 windows)
 
 - No crashes, no decoders run, no decoded text stored, and no prompts containing message text.
