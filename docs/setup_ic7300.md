@@ -67,7 +67,7 @@ python -m sigint.pipeline --model data/resnet18_modes_rx_10.pt --device "USB Aud
   Hamlib model 3073, `rigctl -l` lists them):
   ```
   rigctld -m 3073 -r /dev/ttyUSB0 -s 115200 &
-  python -m sigint.pipeline --model data/resnet18_modes_b15_10.pt --device "USB Audio CODEC" --rigctld localhost:4532 --no-llm --db sigint.sqlite
+  python -m sigint.pipeline --model data/resnet18_modes_rx_10.pt --device "USB Audio CODEC" --rigctld localhost:4532 --no-llm --db sigint.sqlite
   ```
   On LSB the RF frequency is dial minus audio offset; on AM and FM the band-plan step is skipped.
   If a read fails, that window is logged without a dial frequency (`sigint/cat.py`).
@@ -99,8 +99,9 @@ sqlite3 sigint.sqlite "select datetime(utc_start,'unixepoch'), label, round(conf
 - About 98% correct at −10 dB and up.
 - Below −10 dB, many windows are wrong.
 - Those figures are for the classifier with signature checks. The whole live path (band plan,
-  signature checks, confidence gate) was measured separately: 95.9% right at −10 dB and up when
-  "unknown" counts as wrong, with 1.5% wrong labels (`docs/production_path_results.md`).
+  signature checks, confidence gate) was measured separately on the current model: 94.7% right at
+  −10 dB and up when "unknown" counts as wrong, with 1.2% wrong class names
+  (`docs/production_path_results.md`).
 - The Olivia/Contestia and MFSK/THOR fldigi trial decodes behind the earlier 98.7% figure
   (`docs/accuracy_push_results.md`) are not part of the live path.
 - "unknown" means the model's pick failed its signature check (`sigint/signature.py`), or its

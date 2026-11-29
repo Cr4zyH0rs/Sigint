@@ -74,6 +74,32 @@ of the "all windows" count, so it is 3,799 there). Later runs compute it directl
   `docs/accuracy_push_results.md` used. They take 34–147 s per window, longer than the 15 s
   period, so they are test-only.
 
+## The same check on the receiver-filter model (v0.13.12, `resnet18_modes_rx_10.pt`)
+
+`stress/production_check.py 50 data/resnet18_modes_rx_10.pt rx`, receiver filter on (the
+default), same seed: [`results/production_check_rx.json`](../results/production_check_rx.json).
+The "live" row is computed directly in this run.
+
+| Path, SNR −10 dB and up (2,731 windows) | Accuracy | Fixed | Broken | Unknown | Wrong class |
+|---|---|---|---|---|---|
+| Classifier alone | 96.41 % | – | – | 0 | 98 |
+| + band plan only | 96.41 % | 0 | 0 | 0 | 98 |
+| + ACF only | 96.48 % | 4 | 2 | 0 | 96 |
+| + signature checks only | 96.48 % | 6 | 4 | 17 | 79 |
+| + confidence gate only | 94.69 % | 0 | 47 | 108 | 37 |
+| All four, gate on the final confidence | 94.62 % | 2 | 51 | 114 | 33 |
+| **Live path** (no ACF, gate on the classifier's confidence) | **94.65 %** | 1 | 49 | 113 | 33 |
+
+All windows: classifier 84.37 % (594 wrong), live path 80.63 % (649 unknown, 87 wrong). SNR 0 dB
+and up: 98.28 % → 97.54 %, wrong class 28 → 17. Band plan: 0 of 110 legitimate off-plan windows
+lost, 0 of 268 on-plan.
+
+On this model ACF alone nets +2 windows, but inside the full path it changes nothing (94.62 %
+with and without it), so it stays off. The gate removes more here than on b15 (47 correct
+windows lost, 61 wrong removed) because outlier exposure lowers confidence on hard windows; the
+kept windows are 99.21 % right at the 0.7 threshold (`results/reject_tune_rx.json`), the same as
+with b15, so `MIN_CONF` stays 0.7.
+
 ## What this does not show
 
 Real dial data and over-the-air audio. Both need recordings from the rig; see issue #3 and the
