@@ -7,6 +7,10 @@ are narrowband (FT8 50 Hz, PSK31 ~60 Hz, RTTY 250 Hz) and sit anywhere in
 """
 from __future__ import annotations
 
+import json
+import os
+from functools import lru_cache
+
 import librosa
 import numpy as np
 
@@ -77,8 +81,42 @@ def spectrogram_mc(x: np.ndarray) -> np.ndarray:
     return out
 
 
+MIN_OCC_S = 3.0      # shortest audio the 6 dB threshold is valid for (issue #9)
+_OPEN_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data",
+                          "occupancy_open_hz.json")
+
+
+@lru_cache(maxsize=1)
+def open_widths() -> dict:
+    """label -> baseline opening width in Hz (stress/tune_occupancy.py); {} if not tuned."""
+    try:
+        with open(_OPEN_FILE) as f:
+            return {k: v["open_hz"] for k, v in json.load(f)["labels"].items()}
+    except FileNotFoundError:
+        return {}
+
+
+def floor_wide(pdb, floor_pct, df, open_hz):
+    """Noise floor for wide modes (issue #9). The old floor was one global low percentile of the
+    spectrum; through a 300-2700 Hz receiver filter that percentile falls in the stop band and the
+    noise plateau of the passband reads as a 2 kHz signal (77 % of noise windows, all labels).
+    Now the floor is also never below a smooth baseline: a grey opening (scipy.ndimage, flat
+    element `open_hz` wide) of the lightly smoothed dB spectrum. The opening removes bumps
+    narrower than `open_hz` (a signal on top of the noise plateau) but keeps a plateau wider than
+    it (the receiver passband itself), so noise alone no longer stands out. `open_hz` is set per
+    label slightly wider than the label's own bandwidth; a signal as wide as the passband stays
+    indistinguishable from noise by its spectrum alone."""
+    base = float(np.percentile(pdb, floor_pct))
+    if not open_hz:
+        return np.full_like(pdb, base)
+    from scipy.ndimage import grey_opening
+    sm = np.convolve(pdb, np.ones(5) / 5, mode="same")
+    return np.maximum(grey_opening(sm, size=max(3, int(open_hz / df))), base)
+
+
 def occupancy(x: np.ndarray, lo=150.0, hi=3100.0, thresh_db=6.0, nperseg=4096,
-              gap_hz=25.0, smooth_hz=0.0, local_floor_hz=600.0, floor_pct=50.0):
+              gap_hz=25.0, smooth_hz=0.0, local_floor_hz=600.0, floor_pct=50.0,
+              open_hz=None):
     """Estimate audio centre frequency and occupied bandwidth of the dominant signal.
 
     Welch PSD (scipy.signal.welch) -> noise floor = median PSD in the passband ->
@@ -88,6 +126,10 @@ def occupancy(x: np.ndarray, lo=150.0, hi=3100.0, thresh_db=6.0, nperseg=4096,
     Reported frequency is audio offset; dial frequency + offset = RF (USB).
     """
     from scipy.signal import welch
+    if len(x) < MIN_OCC_S * FS:
+        # a short input has too few Welch averages for a fixed 6 dB threshold: white noise gave
+        # 24/40 false bands at 1 s and 38/40 at 0.68 s (issue #9)
+        return None, None, float("nan")
     f, p = welch(x, fs=FS, nperseg=nperseg)
     band = (f >= lo) & (f <= hi)
     f, p = f[band], p[band]
@@ -102,7 +144,7 @@ def occupancy(x: np.ndarray, lo=150.0, hi=3100.0, thresh_db=6.0, nperseg=4096,
         from scipy.ndimage import median_filter
         floor = median_filter(pdb, size=max(3, int(local_floor_hz / df) | 1), mode="nearest")
     else:
-        floor = np.full_like(pdb, np.percentile(pdb, floor_pct))
+        floor = floor_wide(pdb, floor_pct, df, open_hz)
     rel = pdb - floor
     k = int(np.argmax(rel))
     peak = float(rel[k])
@@ -199,8 +241,10 @@ for _m in ("dmr", "p25", "dstar", "ysf", "nxdn"):
     OCCUPANCY_ARGS[_m] = _FM_WIDE
 
 
-def occupancy_for(label: str, x: np.ndarray):
-    fc, bw, pk = occupancy(x, **OCCUPANCY_ARGS.get(label, {}))
+def occupancy_for(label: str, x: np.ndarray, passband: bool = True):
+    """passband=False: the pre-v0.13.13 global floor (kept for stress/occupancy_check.py)."""
+    fc, bw, pk = occupancy(x, **OCCUPANCY_ARGS.get(label, {}),
+                           open_hz=open_widths().get(label) if passband else None)
     if label in ("rtty", "sitorb") and fc is not None:
         # centre = midpoint of the best-matching 170 Hz mark/space pair; the
         # energy-weighted centroid drifts toward whichever tone is stronger
