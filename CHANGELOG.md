@@ -15,13 +15,13 @@ Format based on https://keepachangelog.com/en/1.1.0/ .
 ## [0.13.15] - 2026-11-29
 ### Changed
 - Accuracy is reported as synthetic, in-domain accuracy and leads with all windows (issue #3):
-  86.4 % of 7,600 test windows (95 % CI 85.6-87.2 %) for the shipped model, then -10 dB and
-  0 dB cuts. README, docs/setup_ic7300.md and every results document say so
+  85.0 % of 7,600 test windows (95 % CI 84.1-85.7 %) for the shipped rx model (b15: 86.4 % on
+  its unfiltered test), then -10 dB and 0 dB cuts. README, docs/setup_ic7300.md and every results document say so
   (docs/evaluation.md).
 ### Added
 - stress/eval_report.py: all-window accuracy and per-class recall/precision with 95 % Wilson
-  intervals from any classifier results file (results/eval_report_b15.json). Lowest precision:
-  YSF 47 %, DMR 59 %, P25 63 %, 3G ALE 68 %.
+  intervals from any classifier results file (results/eval_report_rx.json, eval_report_b15.json).
+  Lowest precision (rx): noise 36 %, MIL-110 serial 53 %, SSB 61 %, Contestia 64 %.
 - docs/evaluation.md lists the test set's limits: one reused test seed, a test take replaced after
   errors, 5-11 disjoint windows per fldigi class, the noise shortcut, optimistic val_acc before
   v0.13.10, no off-air data.

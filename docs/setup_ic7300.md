@@ -94,12 +94,13 @@ sqlite3 sigint.sqlite "select datetime(utc_start,'unixepoch'), label, round(conf
 - Tune 14.074 MHz USB-D. That is the 20 m FT8 frequency ([sigidwiki: FT8](https://www.sigidwiki.com/wiki/FT8), [M0PWX list](https://www.qsl.net/m0pwx/modes-and-freq.htm)). Most windows should say `ft8` with confidence near 1.
 - WWV on 10 or 15 MHz ([NIST](https://www.nist.gov/pml/div688/grp40/wwv_format)) should say `wwv` when the ticks are audible.
 
-**What to expect from the tests on synthetic and recorded test audio** (`docs/batch11_results.md`, `docs/batch15_results.md`):
+**What to expect from the tests on synthetic and recorded test audio** (`docs/evaluation.md`, `docs/receiver_model_results.md`):
 - These are synthetic, in-domain figures; real on-air audio will do worse (`docs/evaluation.md`).
-- About 86% correct over all test windows (SNR −20 to +15 dB).
-- About 98% correct at −10 dB and up, and 99% at 0 dB and up.
-- Below −10 dB, many windows are wrong. Some labels are less reliable than others: YSF, DMR and
-  P25 are right only half to two thirds of the time they are given.
+- About 85% correct over all test windows (SNR −20 to +15 dB).
+- About 97% correct at −10 dB and up, and 98% at 0 dB and up.
+- Below −10 dB, many windows are wrong. Some labels are less reliable than others: MIL-110
+  serial, SSB and Contestia are right only half to two thirds of the time they are given, and
+  "noise" often means a signal too weak to identify.
 - Those figures are for the classifier with signature checks. The whole live path (band plan,
   signature checks, confidence gate) was measured separately on the current model: 94.7% right at
   −10 dB and up when "unknown" counts as wrong, with 1.2% wrong class names

@@ -12,10 +12,11 @@ jt9 / faster-whisper / fldigi, only for labelling amateur training data.
 
 All figures so far are **synthetic, in-domain**: test audio comes from the same generators and
 fldigi setup as training, and no over-the-air audio has been scored yet. On the shipped 76-class
-model, **86.4 % of all test windows** (SNR −20 to +15 dB, 95 % CI 85.6–87.2 %) are labelled
-right; 97.8 % at −10 dB and up and 98.8 % at 0 dB and up. Some labels are much less reliable
-than the average (YSF 47 %, DMR 59 %, P25 63 % precision). Details, per-class precision with
-confidence intervals, the test set's limits, and the frozen off-air benchmark:
+model (`data/resnet18_modes_rx_10.pt`), **85.0 % of all test windows** (SNR −20 to +15 dB, through
+a random receiver passband, 95 % CI 84.1–85.7 %) are labelled right; 97.1 % at −10 dB and up and
+98.4 % at 0 dB and up. Some labels are much less reliable than the average (MIL-110 serial 53 %,
+SSB 61 %, Contestia 64 % precision; "noise" 36 %, mostly weak signals). Details, per-class
+precision with confidence intervals, the test set's limits, and the frozen off-air benchmark:
 [`docs/evaluation.md`](docs/evaluation.md).
 
 ## Layout
