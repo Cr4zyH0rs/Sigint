@@ -15,6 +15,7 @@ jt9 / faster-whisper / fldigi, only for labelling amateur training data.
 - `sigint/model.py`: ResNet-18 (1-channel) classifier
 - `sigint/decoders.py`: jt9, faster-whisper, fldigi (label mode only)
 - `sigint/wsjtx_udp.py`: WSJT-X UDP Decode parser (port 2237)
+- `sigint/cat.py`: dial frequency and mode from Hamlib rigctld (CAT)
 - `sigint/db.py`: SQLite (WAL) log
 - `sigint/explain.py`: Ollama `/api/generate` client
 - `sigint/pipeline.py`: orchestration and CLI
@@ -31,5 +32,6 @@ sudo apt install wsjtx            # jt9, ft8sim (training data + label mode)
 # training data: the fldigi takes are not in the repo, record them first (stress/record_fldigi.py)
 python stress/make_dataset.py 400 full && SIGINT_MMAP=1 python stress/train.py 10 full
 python -m sigint.pipeline --model data/resnet18_modes_rx_10.pt --device "USB Audio CODEC" --dial-hz 14074000
+# or read dial and mode live from Hamlib rigctld: --rigctld localhost:4532 (sigint/cat.py)
 python stress/run_all.py --n 100 --seed 0      # all stress tests
 ```

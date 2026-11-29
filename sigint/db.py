@@ -20,7 +20,12 @@ CREATE TABLE IF NOT EXISTS windows(
   freq_hz REAL,      -- audio offset of signal centre (add dial freq for RF)
   bw_hz REAL,        -- estimated occupied bandwidth
   snr_db REAL,       -- spectral peak over median floor (rough)
-  dial_hz REAL       -- rig dial frequency if known (CAT), else NULL
+  dial_hz REAL,      -- rig dial frequency if known (CAT), else NULL
+  clf_label TEXT,    -- the classifier's own top label, before any check (issue #8)
+  clf_confidence REAL, -- the classifier's probability for clf_label
+  steps TEXT,        -- JSON list of the steps that changed the label, e.g. ["bandplan:ft8->js8"]
+  dial_source TEXT,  -- "cat" (read per window), "cli" (--dial-hz) or NULL
+  rig_mode TEXT      -- rig mode from CAT (USB, PKTUSB, LSB, FM ...), else NULL
 );
 CREATE TABLE IF NOT EXISTS decodes(
   id INTEGER PRIMARY KEY,
@@ -42,6 +47,12 @@ class Log:
         self._local = threading.local()
         c = self._conn()
         c.executescript(SCHEMA)
+        # databases made before v0.13.14 lack the issue #8 columns: add them in place
+        have = {r[1] for r in c.execute("PRAGMA table_info(windows)")}
+        for col, typ in (("clf_label", "TEXT"), ("clf_confidence", "REAL"), ("steps", "TEXT"),
+                         ("dial_source", "TEXT"), ("rig_mode", "TEXT")):
+            if col not in have:
+                c.execute(f"ALTER TABLE windows ADD COLUMN {col} {typ}")
         c.commit()
 
     def _conn(self) -> sqlite3.Connection:
@@ -55,14 +66,18 @@ class Log:
         return c
 
     def log_window(self, utc_start, label, confidence, probs, decodes=(), freq_hz=None,
-                   bw_hz=None, snr_db=None, dial_hz=None) -> int:
+                   bw_hz=None, snr_db=None, dial_hz=None, clf_label=None, clf_confidence=None,
+                   steps=None, dial_source=None, rig_mode=None) -> int:
         c = self._conn()
         with c:  # one transaction per window: all-or-nothing
             cur = c.execute("INSERT INTO windows(utc_start,label,confidence,probs,freq_hz,bw_hz,"
-                            "snr_db,dial_hz) VALUES(?,?,?,?,?,?,?,?)",
+                            "snr_db,dial_hz,clf_label,clf_confidence,steps,dial_source,rig_mode) "
+                            "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
                             (float(utc_start), label, float(confidence),
                              json.dumps([float(p) for p in probs]), freq_hz, bw_hz, snr_db,
-                             dial_hz))
+                             dial_hz, clf_label,
+                             None if clf_confidence is None else float(clf_confidence),
+                             None if steps is None else json.dumps(steps), dial_source, rig_mode))
             wid = cur.lastrowid
             if decodes:  # only in the opt-in labeling mode
                 c.executemany("INSERT INTO decodes(window_id,mode,text,snr,dt,freq) VALUES(?,?,?,?,?,?)",

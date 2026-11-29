@@ -5,6 +5,10 @@ Runs 2026-11-20. Every test uses the same 3,300 windows: 100 per mode × 33 mode
 
 The fldigi-based modes are tested on separate recordings from the ones used in training (different text, carrier and seed).
 
+> The Olivia/Contestia and MFSK/THOR checks below are test-only: they are not called from
+> `sigint/pipeline.py`, because each takes longer than a 15 s window. For what the live path
+> scores, see `docs/production_path_results.md` (issue #8).
+
 ## Results
 
 | Step | Model | All windows | ≥ −10 dB | Results file |
