@@ -4,6 +4,41 @@ Version numbers: MINOR = signal batch (new classes and model), PATCH = fixes, to
 sigidwiki-monitor updates within a batch. Each entry links to its results document.
 Format based on https://keepachangelog.com/en/1.1.0/ .
 
+## [0.13.16] - 2026-11-29
+### Changed
+- A DMR, P25, D-STAR, YSF or NXDN pick that fails its frame-sync check now takes another of
+  DMR / P25 / YSF / NXDN whose sync clearly passes (score >= 1.35 x its threshold) instead of
+  "unknown" (sigint/signature.py reweight; docs/batch15_results.md 4b). 98.03% at SNR >= -10 dB,
+  99.0% (98.98%) at >= 0 dB; wrong labels unchanged at 636; YSF 78.1 -> 93.8%, DMR 85.9 -> 93.0%
+  at >= -10 dB. (0.13.5-0.13.15 are reserved for the open GitHub issue fixes.)
+
+## [0.13.4] - 2026-11-29
+### Added
+- Frame-sync signature check for digital voice on FM (sigint/signature.py dv_sync_score;
+  docs/batch15_results.md 4a): DMR, P25, D-STAR, YSF and NXDN labels need their MMDVM sync word
+  repeating at the frame interval, else "unknown". Wrong mode labels 815 -> 636; YSF <-> DMR
+  mix-ups at SNR >= -10 dB 21 -> 0; 97.76% at >= -10 dB, 98.79% at >= 0 dB.
+  (0.13.1-0.13.3 are reserved for the open GitHub issue fixes.)
+
+## [0.13.3] - 2026-11-29
+### Fixed
+- LLM and label-mode paths (issue #13, results/issue13_*.json, tests/test_issue13.py):
+  - sigint/explain.py: `explain()` catches every `requests.RequestException` (incl.
+    ChunkedEncodingError, TooManyRedirects) and checks the reply is a JSON object, so it no
+    longer raises. Mock-Ollama fault test: 0/100 raised (old code: 29/100). A total deadline
+    (`--llm-deadline`, default 45 s) caps all attempts of one window.
+  - New sigint/jobs.py: live mode uses a bounded queue (4 pending, 30 s max wait) instead of an
+    unbounded ThreadPoolExecutor; dropped jobs get an `LLM skipped (...)` row. Time-scaled
+    test with a hanging Ollama, 100 windows: explanation delay max 75 s (old: 1353 s and
+    growing; 92 of 100 rows still missing at the end).
+  - Label-mode decoded text goes into the prompt as quoted JSON strings, 200 characters each,
+    at most 20, inside a block marked as data; a decode can no longer add prompt lines.
+  - Label-mode fldigi: the classified window itself is played into the `--fldigi-sink`
+    PulseAudio sink with an estimated carrier, and text is read by RX offset (no clear_rx),
+    so labels belong to the window and no text is lost. In live mode this runs in its own
+    bounded queue, off the capture loop.
+  - VERSION stays at 0.13.16 (newer main); this entry keeps its reserved number.
+
 ## [0.13.1] - 2026-11-29
 ### Fixed
 - Repository hygiene, GitHub issue #15 (https://github.com/Cr4zyH0rs/Sigint/issues/15):
@@ -24,25 +59,7 @@ Format based on https://keepachangelog.com/en/1.1.0/ .
     `data/resnet18_modes_b15_10.pt`; `stress/run_all.py` defaults to it.
 ### Added
 - `docs/MODEL_CARD.md`: SHA-256, size, scores and limits of the tracked model.
-
-## [0.13.3] - 2026-11-29
-### Fixed
-- LLM and label-mode paths (issue #13, results/issue13_*.json, tests/test_issue13.py):
-  - sigint/explain.py: `explain()` catches every `requests.RequestException` (incl.
-    ChunkedEncodingError, TooManyRedirects) and checks the reply is a JSON object, so it no
-    longer raises. Mock-Ollama fault test: 0/100 raised (old code: 29/100). A total deadline
-    (`--llm-deadline`, default 45 s) caps all attempts of one window.
-  - New sigint/jobs.py: live mode uses a bounded queue (4 pending, 30 s max wait) instead of an
-    unbounded ThreadPoolExecutor; dropped jobs get an `LLM skipped (...)` row. Time-scaled
-    test with a hanging Ollama, 100 windows: explanation delay max 75 s (old: 1353 s and
-    growing; 92 of 100 rows still missing at the end).
-  - Label-mode decoded text goes into the prompt as quoted JSON strings, 200 characters each,
-    at most 20, inside a block marked as data; a decode can no longer add prompt lines.
-  - Label-mode fldigi: the classified window itself is played into the `--fldigi-sink`
-    PulseAudio sink with an estimated carrier, and text is read by RX offset (no clear_rx),
-    so labels belong to the window and no text is lost. In live mode this runs in its own
-    bounded queue, off the capture loop.
-  - VERSION stays at 0.13.16 (newer main); this entry keeps its reserved number.
+- VERSION stays at 0.13.16 (newer main); this entry keeps its reserved number.
 
 ## [0.13.0] - 2026-11-25
 ### Added
