@@ -4,6 +4,14 @@ Version numbers: MINOR = signal batch (new classes and model), PATCH = fixes, to
 sigidwiki-monitor updates within a batch. Each entry links to its results document.
 Format based on https://keepachangelog.com/en/1.1.0/ .
 
+## [0.13.16] - 2026-11-29
+### Changed
+- A DMR, P25, D-STAR, YSF or NXDN pick that fails its frame-sync check now takes another of
+  DMR / P25 / YSF / NXDN whose sync clearly passes (score >= 1.35 x its threshold) instead of
+  "unknown" (sigint/signature.py reweight; docs/batch15_results.md 4b). 98.03% at SNR >= -10 dB,
+  99.0% (98.98%) at >= 0 dB; wrong labels unchanged at 636; YSF 78.1 -> 93.8%, DMR 85.9 -> 93.0%
+  at >= -10 dB. (0.13.5-0.13.15 are reserved for the open GitHub issue fixes.)
+
 ## [0.13.10] - 2026-11-29
 ### Security
 - stress/sigidwiki_monitor.py hardening (issue #12): an API `error` object or a reply of the
@@ -184,6 +192,7 @@ Format based on https://keepachangelog.com/en/1.1.0/ .
   checks in `stress/verify_b7.py`); 43 classes, `data/resnet18_modes_b7_10.pt` (replaces
   `resnet18_modes_b6_10.pt`). 98.6% at SNR >= -10 dB; new modes 98.5-100%.
   See `docs/batch7_results.md`.
+
 ## [0.6.1] - 2026-11-22
 ### Added
 - `stress/sigidwiki_monitor.py`: monthly check of sigidwiki's `[[Category:Signal]]` pages
@@ -230,3 +239,4 @@ Format based on https://keepachangelog.com/en/1.1.0/ .
 - ID-only pipeline (capture, 15 s slicer, ResNet-18, occupancy, SQLite, Ollama explainer) with
   FT8, CW, RTTY, PSK31, SSB and noise; IC-7300 receivable-signal list
   `docs/ic7300_sigidwiki_signals.md`.
+
