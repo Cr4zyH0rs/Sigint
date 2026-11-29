@@ -4,6 +4,16 @@ Version numbers: MINOR = signal batch (new classes and model), PATCH = fixes, to
 sigidwiki-monitor updates within a batch. Each entry links to its results document.
 Format based on https://keepachangelog.com/en/1.1.0/ .
 
+## [0.13.10] - 2026-11-29
+### Security
+- stress/sigidwiki_monitor.py hardening (issue #12): an API `error` object or a reply of the
+  wrong shape stops the run (exit 2) instead of reading as zero signals; an empty list or one
+  more than 20 % smaller than the snapshot is not saved without `--allow-shrink`; continue
+  offsets must increase, with caps of 40 pages, 20,000 signals and 32 MiB per reply; redirects
+  must stay on https://www.sigidwiki.com; snapshot and report are written atomically
+  (temp file + os.replace) with closed files; wiki titles and values are Markdown-escaped and
+  report links always point at sigidwiki. tests/test_issue12_sigidwiki_monitor.py.
+
 ## [0.13.9] - 2026-11-29
 ### Security
 - Checkpoints load with `torch.load(weights_only=True)` everywhere: inference, fine-tune init
