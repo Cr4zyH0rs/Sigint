@@ -2,9 +2,22 @@ __pycache__/
 *.pyc
 # Training/test audio (large, regenerate with stress/record_fldigi.py)
 *.wav
-# Older model checkpoints; only data/resnet18_modes_b6_10.pt is kept (plain git, 45 MB; under GitHub 50 MB warning)
+# Model checkpoints. Only the newest data/resnet18_modes_bNN_10.pt is tracked (plain git, ~45 MB,
+# under GitHub's 50 MB warning: https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github ).
+# Its SHA-256 is in docs/MODEL_CARD.md. Root-level and resume checkpoints are never tracked.
 /*.pt
+data/ckpt_*.pt
+# Built datasets (regenerate with stress/make_dataset.py)
+data/*.npz
 *.sqlite
+*.sqlite-wal
+*.sqlite-shm
 *.db
+# SQLite WAL/shared-memory side files: https://www.sqlite.org/tempfiles.html
+# Run logs (machine-specific paths, tracebacks); the JSON results are kept as evidence for docs/
+results/*.log
+# Local secrets / environment
+.env
+.env.*
 tools/freedv_tx_min
 tools/datac_tx

@@ -4,8 +4,9 @@ null sink 'radio'. fldigi transmits into the sink; parecord captures radio.monit
 Usage: python stress/record_fldigi.py OUTDIR SECONDS_PER_MODE SEED [CLASS,CLASS...]
 """
 import os, sys, time, subprocess, xmlrpc.client, numpy as np
-os.environ.setdefault("XDG_RUNTIME_DIR", "/tmp/xdg")
-os.environ.setdefault("PULSE_SERVER", "unix:/tmp/xdg/pulse/native")
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from stress import runtime_env  # noqa: E402
+runtime_env.setup()  # private XDG_RUNTIME_DIR + PULSE_SERVER, no fixed /tmp path (issue #15)
 
 # class -> fldigi modem names (sub-modes rotated within a take)
 MODES = {

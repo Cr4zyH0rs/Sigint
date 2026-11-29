@@ -24,10 +24,26 @@ import soundfile as sf
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from sigint import capture, db, decoders, explain, features, slicer, synth, wsjtx_udp  # noqa
+from stress import runtime_env  # noqa: E402
 
-MODEL = os.environ.get("SIGINT_MODEL", os.path.join(ROOT, "data/resnet18_modes.pt"))
-os.environ.setdefault("XDG_RUNTIME_DIR", "/tmp/xdg")
-os.environ.setdefault("PULSE_SERVER", "unix:/tmp/xdg/pulse/native")
+MODEL = os.environ.get("SIGINT_MODEL", os.path.join(ROOT, "data/resnet18_modes_b15_10.pt"))
+runtime_env.setup()  # private XDG_RUNTIME_DIR + PULSE_SERVER, no fixed /tmp path (issue #15)
+
+
+def play_wav(sig, fs, subtype, timeout):
+    """Play audio into the 'radio' null sink with paplay. The temporary WAV is removed in
+    `finally`, so a failed or timed-out paplay no longer leaves files behind (issue #15).
+    paplay: https://manpages.debian.org/stable/pulseaudio-utils/paplay.1.en.html"""
+    fd, path = tempfile.mkstemp(suffix=".wav")
+    os.close(fd)
+    try:
+        sf.write(path, sig, fs, subtype=subtype)
+        subprocess.run(["paplay", "--device=radio", path], check=True, timeout=timeout)
+    finally:
+        try:
+            os.unlink(path)
+        except FileNotFoundError:
+            pass
 
 
 def pct(a, q):
@@ -99,13 +115,10 @@ def t_capture(n, seed):
             dur = float(rng.uniform(0.2, 0.6))
             sig = (rng.normal(size=int(dur * fs)) * 0.3).astype(np.float32)
             sig = np.clip(sig, -0.99, 0.99)
-            with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as f:
-                sf.write(f.name, sig, fs, subtype="FLOAT")
             t_play = time.time()
             i_before = cap.ring.total
-            subprocess.run(["paplay", "--device=radio", f.name], check=True, timeout=10)
+            play_wav(sig, fs, "FLOAT", timeout=10)
             time.sleep(0.4)
-            os.unlink(f.name)
             got = cap.ring.read_abs(i_before, cap.ring.total - i_before)
             if got is None or len(got) < len(sig):
                 res.append(False)
@@ -315,10 +328,7 @@ def _fldigi_run(label, n, seed, carrier_mode):
         cl.tune(label, tune, afc=True, squelch=False)
         cl.clear()
         time.sleep(0.3)
-        with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as f:
-            sf.write(f.name, (x / np.abs(x).max() * 0.5).astype(np.float32), 12000, subtype="PCM_16")
-        subprocess.run(["paplay", "--device=radio", f.name], check=True, timeout=60)
-        os.unlink(f.name)
+        play_wav((x / np.abs(x).max() * 0.5).astype(np.float32), 12000, "PCM_16", timeout=60)
         time.sleep(1.2)
         hyp = cl.rx_text()
         ref = text if label == "psk31" else text.upper()
