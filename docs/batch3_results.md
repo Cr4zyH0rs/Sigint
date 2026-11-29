@@ -1,5 +1,8 @@
 # Frequency tie-breaker + Batch 3 (fldigi modes), ID-only
 
+> All figures in this document are synthetic, in-domain accuracy (test audio from the training generators). See [`evaluation.md`](evaluation.md) for what that means and for all-window and per-class figures.
+
+
 Run 2026-11-19. 100 test windows per mode at random SNR −20 to +15 dB (2500 Hz reference).
 Raw numbers: `results/tiebreak_seed0.json`, `results/tiebreak_seed3.json`,
 `results/classifier_seed3.json`, `results/batch3_occupancy_seed0.json`, `results/end_to_end_seed3.json`.

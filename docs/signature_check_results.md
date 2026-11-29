@@ -1,5 +1,8 @@
 # Signature checks for WWV, DTMF and HamDRM (false-label fix)
 
+> All figures in this document are synthetic, in-domain accuracy (test audio from the training generators). See [`evaluation.md`](evaluation.md) for what that means and for all-window and per-class figures.
+
+
 Run 2026-11-23/24 on the 61-class batch 10 model (`resnet18_modes_b10_10.pt`). The test set is the
 same as batch 10: 100 windows per mode, SNR −20 to +15 dB, seed 5. Nothing is decoded.
 

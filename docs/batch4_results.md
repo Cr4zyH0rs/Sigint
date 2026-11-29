@@ -1,5 +1,8 @@
 # Batch 4: SSTV, HF fax, 2G ALE, CW beacons, NAVTEX/SITOR-B (ID-only)
 
+> All figures in this document are synthetic, in-domain accuracy (test audio from the training generators). See [`evaluation.md`](evaluation.md) for what that means and for all-window and per-class figures.
+
+
 Run 2026-11-19. 100 test windows per mode, random SNR −20 to +15 dB (2500 Hz reference).
 No content decoding: the pipeline stores mode, confidence, time, audio offset and bandwidth only.
 Raw numbers: `results/verify_b4_seed4.json`, `results/batch4_occupancy_seed0.json`,

@@ -1,5 +1,8 @@
 # Pushing accuracy toward 99% (windows at −10 dB and up)
 
+> All figures in this document are synthetic, in-domain accuracy (test audio from the training generators). See [`evaluation.md`](evaluation.md) for what that means and for all-window and per-class figures.
+
+
 Runs 2026-11-20. Every test uses the same 3,300 windows: 100 per mode × 33 modes, SNR −20 to +15 dB
 (2500 Hz reference). The target the user chose is the 2,358 windows at −10 dB or better.
 

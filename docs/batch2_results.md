@@ -1,5 +1,8 @@
 # Batch 2 results: FT4, JS8, WSPR, JT65, JT9, FST4, Q65 (ID-only)
 
+> All figures in this document are synthetic, in-domain accuracy (test audio from the training generators). See [`evaluation.md`](evaluation.md) for what that means and for all-window and per-class figures.
+
+
 Run 2026-11-19. Classifier retrained on 13 classes (the 6 from the first round plus these 7),
 5,200 synthetic training windows, 8 epochs on CPU. Test: 100 fresh windows per class at
 random SNR from −20 to +15 dB (2500 Hz reference), 1,300 windows total, plus 100 random
