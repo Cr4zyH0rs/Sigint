@@ -4,6 +4,18 @@ Version numbers: MINOR = signal batch (new classes and model), PATCH = fixes, to
 sigidwiki-monitor updates within a batch. Each entry links to its results document.
 Format based on https://keepachangelog.com/en/1.1.0/ .
 
+## [0.13.5] - 2026-11-29
+### Fixed
+- Live loop no longer drops windows whose last audio block arrives after the poll (issue #5):
+  a window is retried until 5 s after its end instead of being marked done first. Fake-clock
+  simulation, 60 min: main dropped 2.1 / 5.5 / 11.8 % of windows for callbacks 10 / 30 / 60 ms
+  after a block boundary; now 0 %. Skips are logged with the real reason and counted.
+- The start-up window that began before capture is skipped instead of being classified with
+  unwritten zeros (88 % zeros in the simulation). RingBuffer.read_abs rejects start < 0,
+  n < 0 and starts older than the ring.
+- Block time anchor uses PortAudio's ADC timestamp when the host API gives one, else block
+  length plus the stream's input latency. tests/test_issue5_live_loop.py.
+
 ## [0.13.0] - 2026-11-25
 ### Added
 - Batch 15, digital voice heard on FM (docs/batch15_results.md): DMR, P25 Phase 1, D-STAR,

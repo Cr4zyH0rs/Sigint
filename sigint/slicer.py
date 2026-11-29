@@ -40,15 +40,22 @@ def to_12k(x: np.ndarray, fs_in: int) -> np.ndarray:
 
 def slice_window(capture, t_start: float, period: float = PERIOD):
     """Return a 12 kHz window for [t_start, t_start+period) or None if unavailable."""
+    return slice_window_status(capture, t_start, period)[0]
+
+
+def slice_window_status(capture, t_start: float, period: float = PERIOD):
+    """Return (window, reason). window is None unless reason == "ok". Reasons come from
+    RingBuffer.status, plus "no_audio" before the first callback has run."""
     i0 = capture.utc_to_index(t_start)
     if i0 is None:
-        return None
+        return None, "no_audio"
     n = int(round(period * capture.fs))
-    raw = capture.ring.read_abs(i0, n)
+    why = capture.ring.status(i0, n)
+    raw = capture.ring.read_abs(i0, n) if why == "ok" else None
     if raw is None:
-        return None
+        return None, (why if why != "ok" else "pending")
     y = to_12k(raw, capture.fs)
     want = int(period * OUT_FS)
     if len(y) != want:  # guard against off-by-one from rounding
         y = np.pad(y, (0, max(0, want - len(y))))[:want]
-    return y
+    return y, "ok"

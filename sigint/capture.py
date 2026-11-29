@@ -46,10 +46,30 @@ class RingBuffer:
                 self.buf[:n - first] = x[first:]
             self.total += n
 
+    def status(self, start: int, n: int) -> str:
+        """Why a range can or cannot be read: "ok", "pending" (not written yet),
+        "overwritten" (older than the ring), "before_start" (before the first sample
+        ever written) or "invalid" (n < 0 or n > capacity). Caller holds no lock."""
+        with self.lock:
+            return self._status(start, n)
+
+    def _status(self, start: int, n: int) -> str:
+        if n < 0 or n > self.capacity:
+            return "invalid"
+        if start < 0:
+            # a window that began before capture started: never fill it with the
+            # unwritten zeros of a ring that is not full yet (issue #5)
+            return "before_start"
+        if start < max(0, self.total - self.capacity):
+            return "overwritten"
+        if start + n > self.total:
+            return "pending"
+        return "ok"
+
     def read_abs(self, start: int, n: int) -> np.ndarray | None:
         """Return samples [start, start+n) or None if not fully available."""
         with self.lock:
-            if n > self.capacity or start < self.total - self.capacity or start + n > self.total:
+            if self._status(start, n) != "ok":
                 return None
             i = start % self.capacity
             first = min(n, self.capacity - i)
@@ -65,7 +85,7 @@ class AudioCapture:
     slicer can map wall-clock UTC to sample indices."""
 
     def __init__(self, device=None, samplerate=48000, channels=1, seconds=60, blocksize=4800,
-                 clock=time.time):
+                 clock=time.time, latency=0.0):
         self.device = device
         self.fs = samplerate
         self.channels = channels
@@ -75,6 +95,9 @@ class AudioCapture:
         self.anchor = None  # (abs_sample_index, utc_seconds) of latest block start
         self.overflows = 0
         self.stream = None
+        # input latency in seconds (sounddevice Stream.latency, set in start()); used only
+        # when the host API gives no ADC timestamp for the block
+        self.latency = float(latency)
 
     def _callback(self, indata, frames, time_info, status):
         if status and status.input_overflow:
@@ -83,8 +106,25 @@ class AudioCapture:
         start_idx = self.ring.total
         mono = indata[:, 0] if indata.ndim == 2 else indata
         self.ring.write(mono)
-        # time of first sample in this block ~ now - frames/fs (callback fires after block)
-        self.anchor = (start_idx, now - frames / self.fs)
+        self.anchor = (start_idx, now - self._block_age(frames, time_info))
+
+    def _block_age(self, frames, time_info) -> float:
+        """Seconds between the ADC capture of the block's first sample and now.
+
+        PortAudio gives inputBufferAdcTime ("the time when the first sample of the input
+        buffer was captured at the ADC input") and currentTime in the same stream clock
+        (PaStreamCallbackTimeInfo, https://files.portaudio.com/docs/v19-doxydocs/structPaStreamCallbackTimeInfo.html;
+        passed through by sounddevice as `time`). Some host APIs report 0 there, so fall back
+        to the block length plus the stream's reported input latency.
+        """
+        try:
+            adc = float(time_info.inputBufferAdcTime)
+            cur = float(time_info.currentTime)
+            if adc > 0 and cur > 0 and 0.0 <= cur - adc < 2.0:
+                return cur - adc
+        except (AttributeError, TypeError, ValueError):
+            pass
+        return frames / self.fs + self.latency
 
     def start(self):
         import sounddevice as sd  # imported lazily so tests run without PortAudio
@@ -92,6 +132,10 @@ class AudioCapture:
                                      channels=self.channels, dtype="float32",
                                      blocksize=self.blocksize, callback=self._callback)
         self.stream.start()
+        try:  # sounddevice: Stream.latency, input latency in seconds
+            self.latency = float(self.stream.latency)
+        except (TypeError, ValueError):
+            pass
 
     def stop(self):
         if self.stream is not None:
