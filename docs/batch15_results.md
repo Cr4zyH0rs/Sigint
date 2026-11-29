@@ -154,6 +154,32 @@ D-STAR's 24-bit sync comes only every 420 ms, so its score is weak. Any D-STAR t
 
 ID-only end-to-end run: no crashes, nothing decoded or stored, label accuracy 89%.
 
+## 4b. Report the digital voice mode whose sync is found (v0.13.16)
+
+You approved this on 2026-11-29. Sometimes the model's pick among DMR, P25, D-STAR, YSF and NXDN fails its sync check (section 4a). If the sync word of another of those modes then clearly passes, that mode is reported instead of "unknown" (`sigint/signature.reweight`).
+
+**The rule:**
+- "Clearly passes" means the other mode's score is at least 1.35 × its own threshold.
+- If more than one mode qualifies, the one with the highest score-to-threshold ratio wins.
+- D-STAR is never a target. Its threshold (3.6) sits near the noise floor. On the tuning windows, as a target it took 54 windows of other modes at margin 1.0. At margin 1.35 it gained 1 correct window and 1 wrong one, so it adds nothing.
+- The margin was tuned on the same training-seed windows as in 4a. Any margin from 1.2 to 1.5 gave 8 to 10 more correct windows and no extra wrong labels; 1.35 is the middle of that range (`data/signature_thresholds.json`, key `dv_swap_margin`).
+
+| 100 windows per mode | v0.13.4 ("unknown") | **v0.13.16 (swap)** |
+|---|---|---|
+| SNR −10 dB and up | 97.76% | **98.03%** |
+| SNR 0 dB and up | 98.79% | **98.98%** |
+| All windows | 86.21% | 86.49% |
+| Windows given a wrong mode label | 636 | 636 |
+| Windows reported "unknown" | 412 (45 at −10 dB and up, 11 at 0 dB and up) | 391 (30, 5) |
+| YSF correct at −10 dB and up | 78.1% | **93.8%** |
+| DMR correct at −10 dB and up | 85.9% | **93.0%** |
+| NXDN / P25 / D-STAR correct at −10 dB and up | 91.3% / 100% / 93.1% | unchanged |
+
+- **No new wrong labels.** Every swap at −10 dB and up landed on the right mode.
+- **Accuracy is now above v0.13.0's 97.81% / 98.83%,** with 179 fewer wrong labels.
+
+ID-only end-to-end run: no crashes, nothing decoded or stored, label accuracy 89%.
+
 ## 5. ID-only end-to-end (100 windows)
 
 - No crashes, no decoders run, no decoded text stored, and no prompts containing message text.
