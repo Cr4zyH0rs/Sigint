@@ -272,6 +272,8 @@ def passes(label: str, x: np.ndarray) -> bool:
 
 
 UNKNOWN = "unknown"
+DV_MODES = ("dmr", "p25", "dstar", "ysf", "nxdn")
+DV_SWAP_TARGETS = ("dmr", "p25", "ysf", "nxdn")
 
 
 def reweight(label, probs, classes, x):
@@ -282,6 +284,16 @@ def reweight(label, probs, classes, x):
     conf = float(probs[classes.index(label)])
     if label not in CHECKED or passes(label, x):
         return label, conf, probs, None
+    if label in DV_MODES:
+        # user's choice, 2026-11-29: a failed digital-voice pick takes another digital-voice mode
+        # whose own sync word clearly passes (score >= margin x its threshold). D-STAR is not a
+        # target: its 420 ms sync is too sparse for a clear pass (docs/batch15_results.md 4a).
+        m = THRESH.get("dv_swap_margin", 99.0)
+        cand = [(SCORES[o](x) / THRESH[o], o) for o in DV_SWAP_TARGETS if o != label and o in classes]
+        cand = [(r, o) for r, o in cand if r >= m]
+        if cand:
+            o = max(cand)[1]
+            return o, float(probs[classes.index(o)]), probs, f"{label} sync absent, {o} sync found"
     return UNKNOWN, conf, probs, f"{label} signature absent"
 
 
