@@ -46,8 +46,9 @@ import numpy as np
 from scipy.signal import butter, sosfiltfilt
 
 FS = 12000
-THRESH = {"wwv": 3.0, "dtmf": 2, "hamdrm": 3.0, "stanag4539": 0.0, "ale3g": 0.0, "selcall_ccir": 0}  # overwritten by tuning
-CHECKED = ("wwv", "dtmf", "hamdrm", "stanag4539", "ale3g", "selcall_ccir")
+THRESH = {"wwv": 3.0, "dtmf": 2, "hamdrm": 3.0, "stanag4539": 0.0, "ale3g": 0.0, "selcall_ccir": 0,
+          "dmr": 0.0, "p25": 0.0, "dstar": 0.0, "ysf": 0.0, "nxdn": 0.0}  # overwritten by tuning
+CHECKED = ("wwv", "dtmf", "hamdrm", "stanag4539", "ale3g", "selcall_ccir", "dmr", "p25", "dstar", "ysf", "nxdn")
 
 
 def _bp(x, f, half_bw):
@@ -190,9 +191,80 @@ def selcall_score(x: np.ndarray, margin_db: float = 3.0) -> int:
     return score
 
 
+
+# ------------------------------------------------------------------ digital voice heard on FM (batch 15)
+# Sync words from the MMDVM / MMDVMHost source (see sigint/synth_b15.py for the files): DMR BS/MS
+# voice and data syncs, P25 0x5575F5FF77FF, YSF 0xD471C9634D, NXDN 0xCDF59, D-STAR slow-data sync
+# 55 2D 16. Repeat intervals from the frame lengths: DMR 60 ms per slot, P25 frames are all
+# multiples of 9 bytes = 7.5 ms (LDU 180 ms, TSDU 37.5 ms), YSF 100 ms, NXDN48 80 ms, D-STAR 420 ms.
+_DV = {}
+
+
+def _dv_templates():
+    if _DV:
+        return _DV
+    from scipy import signal as sps
+    from . import synth_b15 as b
+    bp = sps.butter(4, [300, 3000], "bandpass", fs=b.FS48, output="sos")
+    bb, aa = sps.butter(1, 300.0, fs=b.FS48)
+
+    def tpl(syms, baud, h):
+        pad = np.zeros(16)
+        y = b.shape(np.concatenate([pad, syms, pad]), baud, h)
+        out = []
+        for deem in (False, True):
+            z = sps.lfilter(bb, aa, y) if deem else y
+            z = sps.resample_poly(sps.sosfilt(bp, z), 1, b.FS48 // 12000)
+            n0 = int(len(pad) * 12000 / baud)
+            out.append(z[n0 // 2: len(z) - n0 // 2])
+        return out
+    ds = np.where(np.array(b._DS_SYNC) == 1, -1.0, 1.0)
+    _DV.update(
+        dmr=(sum((tpl(b.bits_to_syms(v, 48), 4800, b._RRC5) for v in b.DMR_SYNC.values()), []), [0.060, 0.360]),
+        p25=(tpl(b.P25_SYNC, 4800, b._RC5), [0.180, 0.0375]),
+        ysf=(tpl(b.YSF_SYNC, 4800, b._RRC5), [0.100]),
+        nxdn=(tpl(b.NXDN_FSW, 2400, b._RRC10), [0.080]),
+        dstar=(tpl(ds, 4800, b._GAUSS), [0.420]),
+    )
+    return _DV
+
+
+def _ncorr(x, t, e):
+    from scipy.signal import fftconvolve
+    c = fftconvolve(x, t[::-1], mode="valid")
+    loc = np.sqrt(np.maximum(np.convolve(e, np.ones(len(t)), mode="valid"), 1e-12))
+    return c / (loc * np.linalg.norm(t))
+
+
+def dv_sync_score(x: np.ndarray, mode: str, smooth: int = 3) -> float:
+    """Coherent frame-sync test. The signed, normalised correlation with the mode's sync word is
+    folded at each of its frame intervals; a sync that repeats at that interval adds up in one
+    bin while the random bits around it average out. Score = the largest folded bin in robust
+    standard deviations of all bins (either sign, with or without de-emphasis; best template)."""
+    from scipy import signal as sps
+    tpls, periods = _dv_templates()[mode]
+    x = sps.sosfilt(sps.butter(4, [300, 3000], "bandpass", fs=12000, output="sos"), np.asarray(x, float))
+    e = x ** 2
+    best = 0.0
+    for t in tpls:
+        c = _ncorr(x, t, e)
+        for per in periods:
+            P = int(round(per * 12000))
+            n = len(c) // P
+            if n < 3:
+                continue
+            f = c[:n * P].reshape(n, P).sum(0)
+            if smooth > 1:
+                f = np.convolve(np.r_[f[-smooth:], f, f[:smooth]], np.ones(smooth) / smooth, "same")[smooth:-smooth]
+            med = np.median(f)
+            sd = np.median(np.abs(f - med)) * 1.4826 + 1e-12
+            best = max(best, float(np.max(np.abs(f - med)) / sd))
+    return best
+
 SCORES = {"wwv": wwv_score, "dtmf": dtmf_score, "hamdrm": hamdrm_score,
           "stanag4539": stanag4539_score, "ale3g": ale3g_score,
-          "selcall_ccir": selcall_score}
+          "selcall_ccir": selcall_score,
+          **{m: (lambda x, m=m: dv_sync_score(x, m)) for m in ("dmr", "p25", "dstar", "ysf", "nxdn")}}
 
 
 def passes(label: str, x: np.ndarray) -> bool:
