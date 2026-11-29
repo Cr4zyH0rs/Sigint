@@ -20,6 +20,25 @@ Format based on https://keepachangelog.com/en/1.1.0/ .
   mix-ups at SNR >= -10 dB 21 -> 0; 97.76% at >= -10 dB, 98.79% at >= 0 dB.
   (0.13.1-0.13.3 are reserved for the open GitHub issue fixes.)
 
+## [0.13.3] - 2026-11-29
+### Fixed
+- LLM and label-mode paths (issue #13, results/issue13_*.json, tests/test_issue13.py):
+  - sigint/explain.py: `explain()` catches every `requests.RequestException` (incl.
+    ChunkedEncodingError, TooManyRedirects) and checks the reply is a JSON object, so it no
+    longer raises. Mock-Ollama fault test: 0/100 raised (old code: 29/100). A total deadline
+    (`--llm-deadline`, default 45 s) caps all attempts of one window.
+  - New sigint/jobs.py: live mode uses a bounded queue (4 pending, 30 s max wait) instead of an
+    unbounded ThreadPoolExecutor; dropped jobs get an `LLM skipped (...)` row. Time-scaled
+    test with a hanging Ollama, 100 windows: explanation delay max 75 s (old: 1353 s and
+    growing; 92 of 100 rows still missing at the end).
+  - Label-mode decoded text goes into the prompt as quoted JSON strings, 200 characters each,
+    at most 20, inside a block marked as data; a decode can no longer add prompt lines.
+  - Label-mode fldigi: the classified window itself is played into the `--fldigi-sink`
+    PulseAudio sink with an estimated carrier, and text is read by RX offset (no clear_rx),
+    so labels belong to the window and no text is lost. In live mode this runs in its own
+    bounded queue, off the capture loop.
+  - VERSION stays at 0.13.16 (newer main); this entry keeps its reserved number.
+
 ## [0.13.0] - 2026-11-25
 ### Added
 - Batch 15, digital voice heard on FM (docs/batch15_results.md): DMR, P25 Phase 1, D-STAR,

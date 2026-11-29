@@ -69,6 +69,15 @@ class Log:
                               [(wid, d.mode, d.text, d.snr, d.dt, d.freq) for d in decodes])
         return wid
 
+    def add_decodes(self, window_id, decodes):
+        """Decodes that finish after the window row was written (live label mode fldigi)."""
+        if not decodes:
+            return
+        c = self._conn()
+        with c:
+            c.executemany("INSERT INTO decodes(window_id,mode,text,snr,dt,freq) VALUES(?,?,?,?,?,?)",
+                          [(window_id, d.mode, d.text, d.snr, d.dt, d.freq) for d in decodes])
+
     def log_explanation(self, window_id, model, text, ok):
         c = self._conn()
         with c:
