@@ -24,6 +24,14 @@ Format based on https://keepachangelog.com/en/1.1.0/ .
 - Block time anchor uses PortAudio's ADC timestamp when the host API gives one, else block
   length plus the stream's input latency. tests/test_issue5_live_loop.py.
 
+## [0.13.4] - 2026-11-29
+### Added
+- Frame-sync signature check for digital voice on FM (sigint/signature.py dv_sync_score;
+  docs/batch15_results.md 4a): DMR, P25, D-STAR, YSF and NXDN labels need their MMDVM sync word
+  repeating at the frame interval, else "unknown". Wrong mode labels 815 -> 636; YSF <-> DMR
+  mix-ups at SNR >= -10 dB 21 -> 0; 97.76% at >= -10 dB, 98.79% at >= 0 dB.
+  (0.13.1-0.13.3 are reserved for the open GitHub issue fixes.)
+
 ## [0.13.0] - 2026-11-25
 ### Added
 - Batch 15, digital voice heard on FM (docs/batch15_results.md): DMR, P25 Phase 1, D-STAR,
