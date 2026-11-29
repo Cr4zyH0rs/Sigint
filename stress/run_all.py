@@ -274,6 +274,12 @@ def t_classifier(n, seed, model_path=None):
             errs_ge_m10[k] = errs_ge_m10.get(k, 0) + 1
     # calibration: accuracy among high-confidence predictions
     hi = [r for r in rows if r["p"] >= 0.9]
+    # reject gate of the live pipeline (issue #4): windows below MIN_CONF are logged "unknown"
+    from sigint.pipeline import MIN_CONF
+    kept = [r for r in hi_rows if r["p"] >= MIN_CONF]
+    reject = dict(min_conf=MIN_CONF, rejected_all=sum(r["p"] < MIN_CONF for r in rows) / len(rows),
+                  rejected_snr_ge_m10=1 - len(kept) / max(1, len(hi_rows)),
+                  acc_kept_snr_ge_m10=sum(r["pred"] == r["true"] for r in kept) / max(1, len(kept)))
     return dict(runs=len(rows), accuracy=float(np.trace(conf[:, :len(C)]) / conf.sum()), per_class=per_class,
                 acc_snr_ge_m10=sum(r["pred"] == r["true"] for r in hi_rows) / max(1, len(hi_rows)),
                 n_snr_ge_m10=len(hi_rows), per_class_snr_ge_m10=per_class_ge_m10,
@@ -284,7 +290,7 @@ def t_classifier(n, seed, model_path=None):
                 n_unknown=n_unknown, n_unknown_snr_ge_m10=sum(r["pred"] == "unknown" for r in hi_rows),
                 n_unknown_snr_ge_0=sum(r["pred"] == "unknown" for r in ge0),
                 deterministic=len(outs) == 1, infer_time=timing(times),
-                high_conf_share=len(hi) / len(rows),
+                high_conf_share=len(hi) / len(rows), reject_gate=reject,
                 high_conf_acc=sum(r["true"] == r["pred"] for r in hi) / max(1, len(hi)))
 
 

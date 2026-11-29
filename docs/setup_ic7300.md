@@ -86,7 +86,10 @@ sqlite3 sigint.sqlite "select datetime(utc_start,'unixepoch'), label, round(conf
 - About 99% correct at 0 dB SNR and up.
 - About 98% correct at −10 dB and up.
 - Below −10 dB, many windows are wrong.
-- "unknown" means the model's pick failed its signature check (`sigint/signature.py`).
+- "unknown" means the model's pick failed its signature check (`sigint/signature.py`), or its
+  confidence was below 0.7 (`--min-conf`, `sigint/pipeline.py`).
+- "silence" means the window was below -90 dBFS (`--min-dbfs`): no audio from the rig. Check the
+  USB cable, the rig's USB audio level (USB MOD/AF output settings) and that the right device was chosen.
 - Real on-air audio has not been tested yet; that was the skipped batch 12.
 
 ## 8. Reporting a miss

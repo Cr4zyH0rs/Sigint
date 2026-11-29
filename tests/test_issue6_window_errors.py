@@ -41,7 +41,7 @@ def _pipe(tmp_path, clf):
 
 def test_one_failing_window_does_not_stop_the_loop(tmp_path, monkeypatch, caplog):
     monkeypatch.setattr(pl.slicer, "slice_window_status",
-                        lambda c, t: (np.zeros(180000, np.float32), "ok"))
+                        lambda c, t: (np.full(180000, 0.1, np.float32), "ok"))
     p = _pipe(tmp_path, _Clf(fail_at={2}))
     with caplog.at_level(logging.ERROR, logger="sigint"):
         out = p.poll_once(_Cap(), 15 * 5 + 1)   # windows 15, 30, 45, 60 are due
@@ -56,7 +56,7 @@ def test_one_failing_window_does_not_stop_the_loop(tmp_path, monkeypatch, caplog
 
 def test_database_integrity_error_is_contained(tmp_path, monkeypatch):
     monkeypatch.setattr(pl.slicer, "slice_window_status",
-                        lambda c, t: (np.zeros(180000, np.float32), "ok"))
+                        lambda c, t: (np.full(180000, 0.1, np.float32), "ok"))
     p = _pipe(tmp_path, _Clf())
     real = p.db.log_window
     calls = {"n": 0}
