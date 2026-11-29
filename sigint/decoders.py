@@ -3,7 +3,8 @@
 FT8   -> WSJT-X `jt9 -8` command-line decoder (ships with WSJT-X; same decoder
          the GUI uses). Output line format: "hhmmss snr dt freq ~ message".
 Voice -> faster-whisper WhisperModel.transcribe (https://github.com/SYSTRAN/faster-whisper)
-RTTY/PSK31 -> fldigi via XML-RPC (see fldigi_client.py)
+RTTY/PSK31 -> fldigi via XML-RPC (see fldigi_client.py); the window itself is played into
+         the PulseAudio sink fldigi listens to (label mode only)
 """
 from __future__ import annotations
 
@@ -12,6 +13,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import time
 from dataclasses import dataclass
 
 import numpy as np
@@ -78,10 +80,44 @@ class WhisperDecoder:
         return [Decode("SSB", text)] if text else []
 
 
-def decode_fldigi(client, label: str, carrier_hz: float | None = None) -> list[Decode]:
-    """Read what fldigi has printed for the window, then clear the RX pane."""
-    text = client.rx_text()
-    client.clear()
+def play_to_sink(x12k: np.ndarray, sink: str, timeout: float = 60.0):
+    """Play a 12 kHz window into a PulseAudio sink with paplay
+    (https://manpages.debian.org/stable/pulseaudio-utils/paplay.1.en.html). The temp WAV is
+    removed in `finally`."""
+    import soundfile as sf
+    fd, path = tempfile.mkstemp(suffix=".wav")
+    os.close(fd)
+    try:
+        peak = float(np.abs(x12k).max()) + 1e-12
+        sf.write(path, (x12k / peak * 0.5).astype(np.float32), 12000, subtype="PCM_16")
+        subprocess.run(["paplay", f"--device={sink}", path], check=True, timeout=timeout)
+    finally:
+        try:
+            os.unlink(path)
+        except FileNotFoundError:
+            pass
+
+
+def decode_fldigi(client, label: str, x12k: np.ndarray, carrier_hz: float | None = None,
+                  sink: str = "radio", settle: float = 1.5, play=play_to_sink) -> list[Decode]:
+    """Label-mode fldigi decode of THIS window (issue #13).
+
+    The old version read whatever fldigi had printed from live audio and then cleared the
+    pane, so the text was not tied to the window that was classified, and text printed
+    between get_rx and clear_rx was lost. Now: tune fldigi to the label and to the window's
+    estimated carrier, note the RX offset, play the window itself into the sink fldigi
+    listens to (the same method as sigint/oc_check.py and stress/run_all.py), wait for the
+    decoder to flush, and keep only the text printed after the noted offset. Nothing is
+    cleared, so no text is lost; text from before the window is not read.
+    fldigi XML-RPC methods: http://www.w1hkj.com/FldigiHelp/xmlrpc_control_page.html"""
+    if carrier_hz is None:
+        carrier_hz = estimate_carrier(x12k, label)
+    client.tune(label, carrier_hz, afc=True, squelch=False)
+    time.sleep(0.3)                       # let the modem change settle before playback
+    start = client.rx_length()            # offset before this window's audio
+    play(x12k, sink)
+    time.sleep(settle)                    # let the decoder flush its last characters
+    text, _ = client.rx_since(start)
     text = text.strip()
     return [Decode(label.upper(), text, freq=carrier_hz)] if text else []
 

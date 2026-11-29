@@ -499,7 +499,14 @@ class _MockOllama(http.server.BaseHTTPRequestHandler):
 
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        if self.path == "/loop":          # redirect loop -> requests.TooManyRedirects
+            self.send_response(307); self.send_header("Location", "/loop"); self.end_headers(); return
         m = _MockOllama.plan.pop(0) if _MockOllama.plan else "ok"
+        if m == "redirect":
+            self.send_response(307); self.send_header("Location", "/loop"); self.end_headers(); return
+        if m == "chunked":                # bad chunk size -> requests.ChunkedEncodingError (issue #13)
+            self.send_response(200); self.send_header("Transfer-Encoding", "chunked"); self.end_headers()
+            self.wfile.write(b"zz\r\nnot a chunk"); self.wfile.flush(); self.close_connection = True; return
         if m == "slow":
             time.sleep(1.5)
             m = "ok"
@@ -512,6 +519,8 @@ class _MockOllama(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         if m == "badjson":
             self.wfile.write(b'{"response": "trunc')
+        elif m == "list":                 # valid JSON, wrong shape (issue #13)
+            self.wfile.write(b'["not", "an", "object"]')
         elif m == "empty":
             self.wfile.write(json.dumps({"model": body["model"], "response": "", "done": True}).encode())
         else:
@@ -524,11 +533,11 @@ def t_ollama_client(n, seed):
     th = threading.Thread(target=srv.serve_forever, daemon=True)
     th.start()
     url = f"http://127.0.0.1:{srv.server_address[1]}"
-    faults = ["ok", "500", "404", "slow", "badjson", "empty"]
+    faults = ["ok", "500", "404", "slow", "badjson", "empty", "list", "chunked", "redirect"]
     raised, wrong, times, outcomes = 0, 0, [], {}
     retries = 2
     for it in range(n):
-        plan = list(rng.choice(faults, retries + 1, p=[.4, .15, .1, .15, .1, .1]))
+        plan = list(rng.choice(faults, retries + 1, p=[.4, .1, .05, .1, .05, .05, .1, .1, .05]))
         down = rng.random() < 0.1
         _MockOllama.plan = list(plan)
         ex = explain.Explainer(model="llama3.2:3b", url=("http://127.0.0.1:1" if down else url), timeout=1.0,
